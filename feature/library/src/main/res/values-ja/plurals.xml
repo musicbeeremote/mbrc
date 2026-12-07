@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <plurals name="track">
+    <item quantity="other">%d 曲</item>
+  </plurals>
+  <plurals name="genre">
+    <item quantity="other">%d ジャンル</item>
+  </plurals>
+  <plurals name="album">
+    <item quantity="other">%d アルバム</item>
+  </plurals>
+  <plurals name="artist">
+    <item quantity="other">%d アーティスト</item>
+  </plurals>
+  <plurals name="playlist">
+    <item quantity="other">%d プレイリスト</item>
+  </plurals>
+</resources>
