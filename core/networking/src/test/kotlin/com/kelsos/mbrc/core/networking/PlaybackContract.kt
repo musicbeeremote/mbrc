@@ -10,11 +10,18 @@ import com.kelsos.mbrc.core.common.state.TrackRating
 import com.kelsos.mbrc.core.common.test.testDispatcher
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 abstract class PlaybackContract {
+  sealed interface QueueCommand {
+    data class Move(val from: Int, val to: Int) : QueueCommand
+    data class Remove(val position: Int) : QueueCommand
+  }
+
   interface Session {
+    suspend fun observedQueueCommands(): List<QueueCommand>
     val connection: StateFlow<ConnectionStatus>
     val player: StateFlow<PlayerStatusModel>
     val feedback: StateFlow<TrackRating>
@@ -49,6 +56,7 @@ abstract class PlaybackContract {
       assertThat(playing.state).isEqualTo(PlayerState.Playing)
       assertThat(playing.volume).isEqualTo(40)
       session.pause()
+      runCurrent()
       expectNoEvents()
       session.acknowledgePause()
       assertThat(awaitItem().state).isEqualTo(PlayerState.Paused)
@@ -128,6 +136,10 @@ abstract class PlaybackContract {
     session.connect()
     session.move(0, 3)
     session.remove(0)
+    assertThat(session.observedQueueCommands()).containsExactly(
+      QueueCommand.Move(0, 3),
+      QueueCommand.Remove(0)
+    ).inOrder()
     session.verifyComplete()
   }
 }
