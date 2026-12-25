@@ -222,11 +222,17 @@ class ClientConnectionManagerImpl(
     val socket = result.getOrThrow()
     if (isStopping) {
       Timber.v("Connection cancelled during connect - closing socket")
-      runCatching { socket.close() }
+      socket.closeSafely()
       return false
     }
 
-    setupConnection(socket)
+    try {
+      socket.closeOnSetupFailure { setupConnection(socket) }
+    } catch (e: IOException) {
+      teardownConnection()
+      if (!isStopping) handleConnectionFailure(classifyNetworkError(e))
+      return false
+    }
     return awaitHandshake()
   }
 
@@ -249,11 +255,7 @@ class ClientConnectionManagerImpl(
     val socket = Socket()
     pendingSocket = socket
     try {
-      socket.soTimeout = Connection.SO_TIMEOUT
-      socket.tcpNoDelay = true
-      socket.keepAlive = true
-      socket.connect(address, Connection.CONNECT_TIMEOUT)
-      return socket
+      return Connection.connect(address, socket)
     } finally {
       pendingSocket = null
     }
@@ -350,13 +352,10 @@ class ClientConnectionManagerImpl(
     // subscribed to the shared message queue, so each command is also handed to a dead connection.
     teardownConnection()
 
+    val connection = Connection(socket, moshi, connectionConfig)
     val scope = CoroutineScope(coroutineContext + SupervisorJob(coroutineContext[Job]))
     connectionScope = scope
-
-    val connection =
-      Connection(socket, moshi, connectionConfig).also {
-        this.connection = it
-      }
+    this.connection = connection
 
     setupMessageFlows(scope, connection)
     startConnectionWorker(scope, connection)
@@ -526,7 +525,7 @@ class ClientConnectionManagerImpl(
     // Close any pending socket that's in the middle of connecting
     pendingSocket?.let { socket ->
       Timber.v("Closing pending socket during stop")
-      runCatching { socket.close() }
+      socket.closeSafely()
       pendingSocket = null
     }
 
@@ -590,11 +589,7 @@ class Connection(
     if (!isCleanedUp.compareAndSet(false, true)) return
 
     // Closing the socket interrupts I/O without touching another thread's Okio buffers.
-    runCatching {
-      if (!socket.isClosed) {
-        socket.close()
-      }
-    }.onFailure { Timber.w(it, "Failed to close socket") }
+    socket.closeSafely()
   }
 
   /**
@@ -731,13 +726,15 @@ class Connection(
     private const val MAX_PARSE_FAILURES = 5
     private const val MESSAGE_BUFFER_CAPACITY = 128
 
-    fun connect(address: SocketAddress): Socket {
-      val socket = Socket()
-      socket.soTimeout = SO_TIMEOUT
-      socket.tcpNoDelay = true // Reduce latency for ping/pong
-      socket.keepAlive = true // Enable TCP keep-alive
-      socket.connect(address, CONNECT_TIMEOUT)
-      return socket
-    }
+    fun connect(address: SocketAddress): Socket = connect(address, Socket())
+
+    internal fun connect(address: SocketAddress, socket: Socket): Socket =
+      socket.closeOnSetupFailure {
+        socket.soTimeout = SO_TIMEOUT
+        socket.tcpNoDelay = true
+        socket.keepAlive = true
+        socket.connect(address, CONNECT_TIMEOUT)
+        socket
+      }
   }
 }
