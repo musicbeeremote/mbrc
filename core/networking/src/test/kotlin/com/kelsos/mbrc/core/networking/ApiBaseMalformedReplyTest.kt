@@ -97,6 +97,17 @@ class ApiBaseMalformedReplyTest {
   }
 
   @Test
+  fun `a truncated page fails before publishing a partial library`() = runTest {
+    val page = """{"total":2,"offset":0,"limit":800,"data":[{"src":"library/one.flac"}]}"""
+    replyWith("""{"context":"browsetracks","data":$page}""")
+
+    LibraryApiImpl(apiBase).getTracks(null).test {
+      assertThat(awaitError()).isInstanceOf(IOException::class.java)
+    }
+    verify(exactly = 1) { connection.close() }
+  }
+
+  @Test
   fun `a string in place of an album cover fails the cover request`() = runTest {
     replyWith("""{"context":"libraryalbumcover","data":""}""")
 

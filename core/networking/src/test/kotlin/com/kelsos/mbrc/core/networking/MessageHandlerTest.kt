@@ -1,19 +1,24 @@
 package com.kelsos.mbrc.core.networking
 
+import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.kelsos.mbrc.core.common.state.ConnectionStatePublisher
 import com.kelsos.mbrc.core.common.state.ConnectionStatus
 import com.kelsos.mbrc.core.common.test.testDispatcher
 import com.kelsos.mbrc.core.common.test.testDispatcherModule
+import com.kelsos.mbrc.core.common.test.testDispatchers
+import com.kelsos.mbrc.core.networking.ScriptedV4Peer.Exchange
 import com.kelsos.mbrc.core.networking.client.MessageQueue
 import com.kelsos.mbrc.core.networking.client.PendingCommandBuffer
 import com.kelsos.mbrc.core.networking.client.SocketMessage
 import com.kelsos.mbrc.core.networking.client.UiMessage
 import com.kelsos.mbrc.core.networking.client.UiMessageQueue
 import com.kelsos.mbrc.core.networking.protocol.Clock
+import com.kelsos.mbrc.core.networking.protocol.actions.ProtocolPingHandle
 import com.kelsos.mbrc.core.networking.protocol.base.Protocol
 import com.kelsos.mbrc.core.networking.protocol.base.ProtocolAction
 import com.kelsos.mbrc.core.networking.protocol.base.ProtocolPayload
+import com.squareup.moshi.Moshi
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -22,6 +27,11 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.slot
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -363,6 +373,71 @@ class MessageHandlerTest : KoinTest {
   // endregion
 
   // region startHandshake tests
+
+  @Test
+  fun `subscribed socket initializes once and answers the server ping before EOF`() =
+    runTest(testDispatcher) {
+      val loopback = InetAddress.getLoopbackAddress()
+      ServerSocket(0, 1, loopback).use { server ->
+        ScriptedV4Peer(server).serve(
+          ScriptedV4Peer.greeting,
+          Exchange(
+            """{"context":"protocol","data":{"client_id":"test-client-id",""" +
+              """"no_broadcast":false,"protocol_version":4}}""",
+            """{"context":"protocol","data":4}"""
+          ),
+          Exchange(
+            """{"context":"init","data":""}""",
+            (ScriptedV4Peer.initialState + """{"context":"ping","data":""}""").joinToString("\r\n")
+          ),
+          Exchange("""{"context":"pong","data":""}""", null)
+        ) {
+          Socket(loopback, server.localPort).use { socket ->
+            val connection = Connection(socket, Moshi.Builder().build())
+            every { connectionState.updateConnection(any()) } answers {
+              connectionFlow.value = firstArg()
+            }
+            every { actionFactory.create(Protocol.Ping) } returns
+              ProtocolPingHandle(messageQueue, SocketActivityChecker(testDispatchers))
+            coEvery { messageQueue.queue(any()) } coAnswers {
+              connection.send(firstArg()).getOrThrow()
+            }
+            connection.messages.test {
+              val listener = async(Dispatchers.IO) { connection.listen() }
+              messageHandler.startHandshake()
+              repeat(2) { messageHandler.processIncoming(awaitItem()) }
+              val initial = List(ScriptedV4Peer.initialState.size) { awaitItem() }
+              assertThat(initial.map { it.context }).containsExactly(
+                "nowplayingtrack",
+                "nowplayingrating",
+                "nowplayinglfmrating",
+                "playerstatus",
+                "nowplayingcover",
+                "nowplayinglyrics"
+              ).inOrder()
+              initial.forEach { messageHandler.processIncoming(it) }
+              messageHandler.processIncoming(awaitItem())
+              listener.await()
+              assertThat(connection.isConnected).isFalse()
+              expectNoEvents()
+            }
+          }
+        }
+      }
+    }
+
+  @Test
+  fun `a server ping produces exactly one empty pong only while connected`() =
+    runTest(testDispatcher) {
+      every { actionFactory.create(Protocol.Ping) } returns
+        ProtocolPingHandle(messageQueue, SocketActivityChecker(testDispatchers))
+      val ping = SocketMessage("ping")
+      messageHandler.processIncoming(ping)
+      coVerify(exactly = 0) { messageQueue.queue(any()) }
+      connectionFlow.value = ConnectionStatus.Connected
+      messageHandler.processIncoming(ping)
+      coVerify(exactly = 1) { messageQueue.queue(SocketMessage("pong", "")) }
+    }
 
   @Test
   fun `startHandshake should queue player message`() = runTest(testDispatcher) {

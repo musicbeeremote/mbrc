@@ -4,24 +4,27 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.kelsos.mbrc.core.common.data.ConnectionSettings
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
+import com.kelsos.mbrc.core.networking.ScriptedV4Peer.Exchange
+import com.kelsos.mbrc.core.networking.api.LibraryApiImpl
+import com.kelsos.mbrc.core.networking.api.PlaybackApiImpl
+import com.kelsos.mbrc.core.networking.client.ConnectivityVerifierImpl
 import com.kelsos.mbrc.core.networking.data.DeserializationAdapterImpl
 import com.kelsos.mbrc.core.networking.data.SerializationAdapterImpl
+import com.kelsos.mbrc.core.networking.protocol.models.PageAdapterFactory
 import com.squareup.moshi.Moshi
 import io.mockk.coEvery
 import io.mockk.mockk
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.TimeUnit
-import kotlin.concurrent.thread
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Test
 
-/** Runs against a real loopback [ServerSocket], so it uses real dispatchers rather than a test one. */
+/** Loopback sockets require real I/O dispatchers. */
 class RequestManagerHandshakeTest {
 
   private val ioDispatchers = object : AppCoroutineDispatchers {
@@ -33,7 +36,7 @@ class RequestManagerHandshakeTest {
   }
 
   private val server = ServerSocket(0, 1, InetAddress.getLoopbackAddress())
-  private val moshi = Moshi.Builder().build()
+  private val moshi = Moshi.Builder().add(PageAdapterFactory).build()
   private val clientIdProvider = mockk<ClientIdProvider>().also {
     coEvery { it.getClientId() } returns "client"
   }
@@ -53,37 +56,83 @@ class RequestManagerHandshakeTest {
     dispatchers = ioDispatchers
   )
 
+  private val peer = ScriptedV4Peer(server)
+  private val api = ApiBase(DeserializationAdapterImpl(moshi), manager)
+
+  @Test
+  fun `reachability probe skips the player handshake`() = runTest {
+    val probe = """{"context":"verifyconnection","data":""}"""
+    val verifier = ConnectivityVerifierImpl(
+      DeserializationAdapterImpl(moshi),
+      manager,
+      ioDispatchers
+    )
+    assertThat(peer.serve(Exchange(probe, probe)) { verifier.verify() }).isTrue()
+  }
+
+  @Test
+  fun `one auxiliary session reads every track once across the page boundary`() = runTest {
+    val sources = List(801) { "library/Track-$it.flac" }
+    val pages = peer.serve(
+      *ScriptedV4Peer.auxiliaryHandshake,
+      tracks(0, sources.take(800)),
+      tracks(800, sources.drop(800))
+    ) {
+      LibraryApiImpl(api).getTracks(null).toList()
+    }
+
+    assertThat(pages.map { it.size }).containsExactly(800, 1).inOrder()
+    assertThat(pages.flatten().map { it.src }).containsExactlyElementsIn(sources).inOrder()
+  }
+
+  private fun tracks(offset: Int, sources: List<String>): Exchange {
+    val rows = sources.joinToString(",") { """{"title":"Été","src":"$it"}""" }
+    return Exchange(
+      """{"context":"browsetracks","data":{"offset":$offset,"limit":800}}""",
+      """{"context":"browsetracks","data":{"offset":$offset,"limit":800,"total":801,""" +
+        """"data":[$rows]}}"""
+    )
+  }
+
+  @Test
+  fun `cover request returns synthetic artwork and closes the auxiliary connection`() = runTest {
+    val cover = peer.serve(
+      *ScriptedV4Peer.auxiliaryHandshake,
+      Exchange(
+        """{"context":"nowplayingcover","data":""}""",
+        """{"context":"nowplayingcover","data":{"status":200,"cover":"AQID"}}"""
+      )
+    ) {
+      PlaybackApiImpl(api).getCover()
+    }
+    assertThat(cover.cover).isEqualTo("AQID")
+    assertThat(cover.status).isEqualTo(200)
+  }
+
+  @Test
+  fun `disconnect before artwork reply is a failed read`() = runTest {
+    peer.serve(
+      *ScriptedV4Peer.auxiliaryHandshake,
+      Exchange("""{"context":"nowplayingcover","data":""}""", null)
+    ) {
+      val error = runCatching { PlaybackApiImpl(api).getCover() }.exceptionOrNull()
+      assertThat(error).isInstanceOf(IOException::class.java)
+    }
+  }
+
   @After
   fun tearDown() {
     server.close()
   }
 
-  /** Answers the first line with [reply], then reports whether the client closed its socket. */
-  private fun replyOnce(reply: String): CompletableFuture<Boolean> {
-    val clientClosed = CompletableFuture<Boolean>()
-    thread {
-      server.accept().use { client ->
-        val reader = client.getInputStream().bufferedReader()
-        reader.readLine()
-        client.getOutputStream().write("$reply\r\n".toByteArray())
-        clientClosed.complete(reader.read() == -1)
-      }
+  private fun assertRejected(reply: String) = runTest {
+    peer.serve(Exchange("""{"context":"player","data":"Android"}""", reply)) {
+      val thrown = runCatching { manager.openConnection() }.exceptionOrNull()
+      assertWithMessage("callers only handle IOException, so the failure must be one")
+        .that(thrown)
+        .isInstanceOf(IOException::class.java)
+      assertThat(thrown).isInstanceOf(UnexpectedHandshakeReplyException::class.java)
     }
-    return clientClosed
-  }
-
-  private fun assertRejected(reply: String) = runBlocking {
-    val clientClosed = replyOnce(reply)
-
-    val thrown = runCatching { manager.openConnection() }.exceptionOrNull()
-
-    assertWithMessage("callers only handle IOException, so the failure must be one")
-      .that(thrown)
-      .isInstanceOf(IOException::class.java)
-    assertThat(thrown).isInstanceOf(UnexpectedHandshakeReplyException::class.java)
-    assertWithMessage("the socket to the wrong service must be closed")
-      .that(clientClosed.get(5, TimeUnit.SECONDS))
-      .isTrue()
   }
 
   @Test
