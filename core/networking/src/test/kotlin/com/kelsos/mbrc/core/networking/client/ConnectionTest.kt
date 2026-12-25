@@ -7,6 +7,8 @@ import com.kelsos.mbrc.core.networking.ConnectionConfig
 import com.kelsos.mbrc.core.networking.SocketNotConnectedException
 import com.kelsos.mbrc.core.networking.protocol.base.Protocol
 import com.squareup.moshi.Moshi
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.ExecutorService
@@ -263,6 +265,33 @@ class ConnectionTest : KoinTest {
 
       // Then
       assertThat(connection.isConnected).isFalse()
+    }
+  }
+
+  @Test
+  fun cleanupNeverRetriesAnUnconfirmedWrite() {
+    val server = createTestServer()
+    val output = object : ByteArrayOutputStream() {
+      override fun write(bytes: ByteArray, offset: Int, length: Int) {
+        super.write(bytes, offset, length)
+        throw IOException("Disconnected after accepting bytes")
+      }
+    }
+    val socket = object : Socket() {
+      override fun getOutputStream() = output
+    }
+    socket.use {
+      socket.connect(server.localSocketAddress)
+      server.accept().use {
+        val connection = createConnection(socket)
+        val result = connection.send(SocketMessage.create(Protocol.Pong))
+        assertThat(result.exceptionOrNull()).isInstanceOf(IOException::class.java)
+        val sent = output.size()
+        assertThat(sent).isGreaterThan(0)
+        connection.cleanup()
+        assertThat(output.size()).isEqualTo(sent)
+        assertThat(socket.isClosed).isTrue()
+      }
     }
   }
 

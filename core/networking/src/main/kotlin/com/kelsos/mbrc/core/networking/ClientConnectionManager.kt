@@ -15,6 +15,7 @@ import java.net.Socket
 import java.net.SocketAddress
 import java.net.SocketException
 import java.net.SocketTimeoutException
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -566,10 +567,9 @@ class Connection(
   )
   val messages: Flow<SocketMessage> get() = _messages
 
-  @Volatile
-  private var isCleanedUp = false
+  private val isCleanedUp = AtomicBoolean()
 
-  val isConnected get() = !isCleanedUp &&
+  val isConnected get() = !isCleanedUp.get() &&
     socket.isConnected &&
     !socket.isClosed &&
     isSocketHealthy()
@@ -587,22 +587,9 @@ class Connection(
   )
 
   fun cleanup() {
-    if (isCleanedUp) return
-    isCleanedUp = true
+    if (!isCleanedUp.compareAndSet(false, true)) return
 
-    runCatching {
-      if (sink.isOpen) {
-        sink.flush()
-        sink.close()
-      }
-    }.onFailure { Timber.w(it, "Failed to close sink") }
-
-    runCatching {
-      if (source.isOpen) {
-        source.close()
-      }
-    }.onFailure { Timber.w(it, "Failed to close source") }
-
+    // Closing the socket interrupts I/O without touching another thread's Okio buffers.
     runCatching {
       if (!socket.isClosed) {
         socket.close()
@@ -684,7 +671,7 @@ class Connection(
         }
       }
     } catch (e: IOException) {
-      if (!isCleanedUp) {
+      if (!isCleanedUp.get()) {
         Timber.e(e, "Listener terminated due to IO error")
       }
     } finally {
