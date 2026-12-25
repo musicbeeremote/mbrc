@@ -16,6 +16,7 @@ import java.net.SocketAddress
 import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -117,8 +118,6 @@ class ClientConnectionManagerImpl(
   @Volatile
   private var isStopping = false
 
-  // Track pending socket for cancellation during connect
-  @Volatile
   private var pendingSocket: Socket? = null
 
   /**
@@ -206,59 +205,63 @@ class ClientConnectionManagerImpl(
    * [ConnectionStatus.Connected] within [ConnectionConfig.handshakeTimeoutMs].
    */
   private suspend fun attemptConnectionOnce(address: SocketAddress): Boolean {
-    val result = runCatching { connectWithTracking(address) }
-
-    result.onFailure { exception ->
-      if (isStopping) {
-        Timber.v("Connection attempt cancelled - stop requested")
-        return false
-      }
-      val networkError = classifyNetworkError(exception)
-      Timber.w("Connection attempt failed: ${networkError::class.simpleName}")
-      handleConnectionFailure(networkError)
+    val socket = beginSocket() ?: return false
+    val result = runCatching {
+      socket.setupIo { Connection.connect(address, socket) }
+      setupConnection(socket)
+    }
+    val current = finishSetup(socket, result.isFailure)
+    val attempt = result.getOrElse { failure ->
+      if (failure is CancellationException) throw failure
+      if (current) notifyConnectionFailure(classifyNetworkError(failure))
       return false
     }
-
-    val socket = result.getOrThrow()
-    if (isStopping) {
-      Timber.v("Connection cancelled during connect - closing socket")
-      socket.closeSafely()
-      return false
-    }
-
-    try {
-      socket.closeOnSetupFailure { setupConnection(socket) }
-    } catch (e: IOException) {
-      teardownConnection()
-      if (!isStopping) handleConnectionFailure(classifyNetworkError(e))
-      return false
-    }
-    return awaitHandshake()
+    return current && attempt != null && awaitHandshake(attempt)
   }
 
-  private suspend fun awaitHandshake(): Boolean {
-    val connected = withTimeoutOrNull(connectionConfig.handshakeTimeoutMs) {
-      connectionState.connection.first { it == ConnectionStatus.Connected }
-    } != null
+  @Synchronized
+  private fun beginSocket(): Socket? {
+    if (isStopping || pendingSocket != null) return null
+    return Socket().also { pendingSocket = it }
+  }
 
-    if (!connected) {
+  @Synchronized
+  private fun finishSetup(socket: Socket, failed: Boolean): Boolean {
+    if (pendingSocket !== socket) return false
+    pendingSocket = null
+    if (isStopping) return false
+    if (failed) resetFailedAttempt()
+    return true
+  }
+
+  private suspend fun awaitHandshake(attempt: Connection): Boolean {
+    val connected = try {
+      withTimeoutOrNull(connectionConfig.handshakeTimeoutMs) {
+        connectionState.connection.first { it == ConnectionStatus.Connected }
+      } != null
+    } catch (e: CancellationException) {
+      abandonHandshake(attempt)
+      throw e
+    }
+
+    if (!connected && abandonHandshake(attempt)) {
       Timber.w("Handshake did not complete within ${connectionConfig.handshakeTimeoutMs}ms")
-      teardownConnection()
-      activityChecker.stop()
-      connectionState.updateConnection(ConnectionStatus.Offline)
       notifyUser(UiMessage.ConnectionError.ConnectionTimeout)
     }
-    return connected
+    return connected && connection === attempt
   }
 
-  private fun connectWithTracking(address: SocketAddress): Socket {
-    val socket = Socket()
-    pendingSocket = socket
-    try {
-      return Connection.connect(address, socket)
-    } finally {
-      pendingSocket = null
-    }
+  @Synchronized
+  private fun abandonHandshake(attempt: Connection): Boolean {
+    if (connection !== attempt || isStopping) return false
+    resetFailedAttempt()
+    return true
+  }
+
+  private fun resetFailedAttempt() {
+    teardownConnection()
+    activityChecker.stop()
+    connectionState.updateConnection(ConnectionStatus.Offline)
   }
 
   private fun classifyNetworkError(exception: Throwable): NetworkError = when (exception) {
@@ -287,16 +290,7 @@ class ClientConnectionManagerImpl(
     }
   }
 
-  /**
-   * A failed attempt always lands on [ConnectionStatus.Offline].
-   *
-   * The retry driver publishes its own [ConnectionStatus.Connecting] before each attempt, so
-   * reporting the failure truthfully cannot be mistaken for giving up, and leaving the state on
-   * Connecting instead would strand the UI there whenever the driver was not the caller.
-   */
-  private suspend fun handleConnectionFailure(networkError: NetworkError) {
-    connectionState.updateConnection(ConnectionStatus.Offline)
-
+  private suspend fun notifyConnectionFailure(networkError: NetworkError) {
     val uiMessage =
       when (networkError) {
         is NetworkError.ConnectionTimeout -> UiMessage.ConnectionError.ConnectionTimeout
@@ -346,13 +340,18 @@ class ClientConnectionManagerImpl(
     }
   }
 
-  private fun setupConnection(socket: Socket) {
+  @Synchronized
+  private fun setupConnection(socket: Socket): Connection? {
+    if (pendingSocket !== socket || isStopping) {
+      socket.closeSafely()
+      return null
+    }
     // Every coroutine below belongs to this socket. Without tearing the previous ones down first,
     // a reconnect that skips stop() (the ping timeout path) leaves the old outgoing collector
     // subscribed to the shared message queue, so each command is also handed to a dead connection.
     teardownConnection()
 
-    val connection = Connection(socket, moshi, connectionConfig)
+    val connection = socket.closeOnSetupFailure { Connection(socket, moshi, connectionConfig) }
     val scope = CoroutineScope(coroutineContext + SupervisorJob(coroutineContext[Job]))
     connectionScope = scope
     this.connection = connection
@@ -361,8 +360,10 @@ class ClientConnectionManagerImpl(
     startConnectionWorker(scope, connection)
     setupActivityChecker(connection)
     startHealthChecker(scope, connection)
+    return connection
   }
 
+  @Synchronized
   private fun teardownConnection() {
     connectionScope?.let { scope ->
       Timber.v("Cancelling coroutines of the previous connection")
@@ -514,6 +515,7 @@ class ClientConnectionManagerImpl(
    * reconnection loop, so announcing it on the way into a connection makes the state manager treat
    * a restart as a fresh connection loss and start a second retry loop alongside this attempt.
    */
+  @Synchronized
   private fun tearDown(publishOffline: Boolean) {
     Timber.v("Stopping connection manager")
     isStopping = true

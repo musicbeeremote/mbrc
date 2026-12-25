@@ -25,6 +25,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -97,6 +99,51 @@ class RequestManagerHandshakeTest {
     }.exceptionOrNull()
     assertThat(failure).isInstanceOf(CancellationException::class.java)
     assertThat(socket.isClosed).isTrue()
+  }
+
+  @Test
+  fun `cancellation on the network dispatcher cannot hand off a probe`() = runTest {
+    val owner = Job()
+    val socket = object : Socket() {
+      override fun getInputStream() = super.getInputStream().also { owner.cancel() }
+    }
+    val failure = runCatching {
+      withContext(owner + ioDispatchers.network) {
+        manager.openConnection(handshake = false, socket = socket)
+      }
+    }.exceptionOrNull()
+    assertThat(failure).isInstanceOf(CancellationException::class.java)
+    assertThat(socket.isClosed).isTrue()
+  }
+
+  @Test
+  fun `cancelling while waiting for the auxiliary greeting interrupts the read`() = runTest {
+    assertCancellationClosesSocket(afterGreeting = false)
+  }
+
+  @Test
+  fun `cancelling while waiting for protocol confirmation interrupts the read`() = runTest {
+    assertCancellationClosesSocket(afterGreeting = true)
+  }
+
+  private suspend fun assertCancellationClosesSocket(afterGreeting: Boolean) = coroutineScope {
+    val attempt = async(ioDispatchers.network) { manager.openConnection().use {} }
+    withContext(ioDispatchers.io) {
+      server.soTimeout = 5_000
+      server.accept().use { peer ->
+        peer.soTimeout = 2_000
+        val input = peer.getInputStream().bufferedReader()
+        assertThat(input.readLine()).isEqualTo(ScriptedV4Peer.greeting.request)
+        if (afterGreeting) {
+          peer.getOutputStream().write("${ScriptedV4Peer.greeting.reply}\r\n".encodeToByteArray())
+          assertThat(input.readLine()).isEqualTo(ScriptedV4Peer.auxiliaryHandshake.last().request)
+        }
+        attempt.cancel()
+        assertThat(input.read()).isEqualTo(-1)
+      }
+    }
+    attempt.join()
+    assertThat(attempt.isCancelled).isTrue()
   }
 
   @Test

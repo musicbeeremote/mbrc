@@ -32,23 +32,28 @@ class RequestManagerImpl(
     socket.closeOnSetupFailure {
       withContext(dispatchers.network) {
         val settings = connectionProvider.getDefault() ?: throw NoDefaultConnectionException()
-        socket.soTimeout = SO_TIMEOUT_MS
-        socket.connect(settings.toSocketAddress(), Connection.CONNECT_TIMEOUT)
-        val connection = ActiveConnection(socket, socket.getInputStream().bufferedReader())
-        if (handshake) {
-          connection.send(SocketMessage.create(Protocol.Player, "Android").getBytes())
-          connection.completeHandshake()
+        val connection = socket.setupIo {
+          socket.soTimeout = SO_TIMEOUT_MS
+          socket.connect(settings.toSocketAddress(), Connection.CONNECT_TIMEOUT)
+          ActiveConnection(socket, socket.getInputStream().bufferedReader())
         }
+        if (handshake) socket.completeHandshake(connection)
         connection
       }
     }
 
-  private suspend fun ActiveConnection.completeHandshake() {
-    if (expectReply(Protocol.Player).data != "MusicBee") {
-      throw IOException("Unexpected auxiliary player greeting")
+  private suspend fun Socket.completeHandshake(connection: ActiveConnection) {
+    setupIo {
+      connection.send(SocketMessage.create(Protocol.Player, "Android").getBytes())
+      if (connection.expectReply(Protocol.Player).data != "MusicBee") {
+        throw IOException("Unexpected auxiliary player greeting")
+      }
     }
-    send(protocolRequest())
-    val version = expectReply(Protocol.ProtocolTag).data
+    val request = protocolRequest()
+    val version = setupIo {
+      connection.send(request)
+      connection.expectReply(Protocol.ProtocolTag).data
+    }
     if (!isSupportedVersion(version)) {
       throw IOException("Unsupported auxiliary protocol version")
     }

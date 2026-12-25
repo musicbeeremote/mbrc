@@ -28,17 +28,23 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
+import java.io.IOException
 import java.net.ServerSocket
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -372,6 +378,81 @@ class ClientConnectionManagerImplTest : KoinTest {
    * attempt escapes only when the socket's own [Connection.SO_TIMEOUT] expires 30s later. A real
    * pool lets the deadline fire on schedule, at the cost of the handshake timeout in real seconds.
    */
+  @Test
+  fun `cancelling the caller during the handshake closes the main socket`() {
+    checkHandshakeCancellation(replace = false)
+  }
+
+  @Test
+  fun `cancelling a superseded handshake leaves the replacement connected`() {
+    checkHandshakeCancellation(replace = true)
+  }
+
+  @Test
+  fun `failed worker setup releases the published socket and returns offline`() {
+    every { activityChecker.start() } throws IOException("Activity checker unavailable")
+    withLoopbackManager { manager, server ->
+      assertThat(manager.connect()).isFalse()
+      server.accept().use { peer ->
+        peer.soTimeout = 2_000
+        assertThat(peer.getInputStream().read()).isEqualTo(-1)
+      }
+      assertThat(connectionStateFlow.value).isEqualTo(ConnectionStatus.Offline)
+    }
+  }
+
+  private fun checkHandshakeCancellation(replace: Boolean) {
+    val handshakes = Channel<Unit>(Channel.UNLIMITED)
+    coEvery { messageHandler.startHandshake() } coAnswers { handshakes.send(Unit) }
+    withLoopbackManager { manager, server ->
+      val attempt = async { manager.connect() }
+      withTimeout(5_000) { handshakes.receive() }
+      server.accept().use { peer ->
+        peer.soTimeout = 2_000
+        val replacement = if (replace) async { manager.connect() } else null
+        if (replace) withTimeout(5_000) { handshakes.receive() }
+        attempt.cancelAndJoin()
+        assertThat(peer.getInputStream().read()).isEqualTo(-1)
+        if (replacement == null) {
+          assertThat(connectionStateFlow.value).isEqualTo(ConnectionStatus.Offline)
+        } else {
+          assertThat(connectionStateFlow.value).isEqualTo(ConnectionStatus.Authenticating)
+          connectionStateFlow.value = ConnectionStatus.Connected
+          assertThat(replacement.await()).isTrue()
+          server.accept().close()
+        }
+      }
+    }
+  }
+
+  private fun withLoopbackManager(
+    check: suspend CoroutineScope.(ClientConnectionManagerImpl, ServerSocket) -> Unit
+  ) {
+    ServerSocket(0).use { server ->
+      Executors.newCachedThreadPool().asCoroutineDispatcher().use { io ->
+        every { connectionProvider.getDefault() } returns createConnectionSettings(server.localPort)
+        coEvery { messageHandler.processOutgoing(any()) } coAnswers { awaitCancellation() }
+        val manager = ClientConnectionManagerImpl(
+          activityChecker,
+          messageHandler,
+          Moshi.Builder().build(),
+          connectionProvider,
+          connectionState,
+          realIoDispatchers(io),
+          uiMessageQueue,
+          pendingCommands,
+          LocalNetworkAccess { true }
+        )
+        try {
+          server.soTimeout = 5_000
+          runBlocking { check(manager, server) }
+        } finally {
+          manager.stop()
+        }
+      }
+    }
+  }
+
   @Test
   fun `a socket that never completes the handshake is reported as a failed attempt`() {
     val server = ServerSocket(0)
