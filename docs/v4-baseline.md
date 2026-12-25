@@ -17,6 +17,7 @@ The [networking tests](../core/networking/src/test/kotlin/com/kelsos/mbrc/core/n
 | Connected queue | Move 0 to 3 then remove 0 | Both commands arrive once in order. |
 | First 800 tracks received | Disconnect before page two | Deliver the first page and fail the stream. |
 | No session | Verify reachability | A single verification exchange without player identification. |
+| New auxiliary socket | Require a MusicBee greeting before sending the client ID and negotiating the version | Accept integer versions 2 through 4. Reject a premature confirmation, duplicate greeting, unsupported version or malformed value. |
 | New auxiliary socket | End the stream before greeting or confirmation, send a blank greeting or deny access | Fail with IOException and close without waiting for another response. |
 | New auxiliary socket, 801 tracks titled Été with unique library/Track-N.flac sources | Browse all tracks | Broadcasts disabled, offsets 0 and 800 on one connection, all 801 paths once in order, then close. |
 | New auxiliary socket | Request cover, then repeat separately with EOF instead of a reply | Status 200 and AQID (three placeholder bytes), or IOException. No image decoding in this fixture. |

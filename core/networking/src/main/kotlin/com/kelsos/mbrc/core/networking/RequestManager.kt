@@ -47,27 +47,41 @@ class RequestManagerImpl(
     }
 
   private suspend fun ActiveConnection.completeHandshake() {
-    while (true) {
-      val line = readLine()
-      if (line.isBlank()) throw IOException("Missing auxiliary handshake reply")
-
-      val message = try {
-        deserializationAdapter.objectify(line, SocketMessage::class)
-      } catch (e: JsonDataException) {
-        throw UnexpectedHandshakeReplyException(e)
-      } catch (e: JsonEncodingException) {
-        throw UnexpectedHandshakeReplyException(e)
-      } catch (e: IllegalStateException) {
-        throw UnexpectedHandshakeReplyException(e)
-      }
-
-      when (Protocol.fromString(message.context)) {
-        Protocol.Player -> send(protocolRequest())
-        Protocol.ProtocolTag -> return
-        Protocol.ClientNotAllowed -> throw IOException("Auxiliary connection refused")
-        else -> continue
-      }
+    if (expectReply(Protocol.Player).data != "MusicBee") {
+      throw IOException("Unexpected auxiliary player greeting")
     }
+    send(protocolRequest())
+    val version = expectReply(Protocol.ProtocolTag).data
+    if (!isSupportedVersion(version)) {
+      throw IOException("Unsupported auxiliary protocol version")
+    }
+  }
+
+  private fun isSupportedVersion(value: Any): Boolean {
+    val version = value.toString()
+    return VERSION_FORMAT.matches(version) &&
+      version.substringBefore('.').toIntOrNull() in Protocol.supportedVersions
+  }
+
+  private fun ActiveConnection.expectReply(expected: Protocol): SocketMessage {
+    val line = readLine()
+    if (line.isBlank()) throw IOException("Missing auxiliary handshake reply")
+
+    val message = decodeHandshakeReply(line)
+    val context = Protocol.fromString(message.context)
+    if (context == Protocol.ClientNotAllowed) throw IOException("Auxiliary connection refused")
+    if (context != expected) throw IOException("Expected auxiliary reply ${expected.context}")
+    return message
+  }
+
+  private fun decodeHandshakeReply(line: String): SocketMessage = try {
+    deserializationAdapter.objectify(line, SocketMessage::class)
+  } catch (e: JsonDataException) {
+    throw UnexpectedHandshakeReplyException(e)
+  } catch (e: JsonEncodingException) {
+    throw UnexpectedHandshakeReplyException(e)
+  } catch (e: IllegalStateException) {
+    throw UnexpectedHandshakeReplyException(e)
   }
 
   private suspend fun protocolRequest(): ByteArray =
@@ -118,6 +132,7 @@ class RequestManagerImpl(
   }
 
   companion object {
+    private val VERSION_FORMAT = Regex("""[0-9]+(?:[.]0+)?""")
     private const val SO_TIMEOUT_MS = 20_000
   }
 }

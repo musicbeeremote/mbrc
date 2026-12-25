@@ -157,13 +157,26 @@ class V4PlaybackContractTest : PlaybackContract() {
 
     override suspend fun move(from: Int, to: Int) {
       controls.moveTrack(NowPlayingMoveRequest(from, to))
-      expect(SocketMessage("nowplayinglistmove", NowPlayingMoveRequest(from, to)))
     }
 
     override suspend fun remove(position: Int) {
       controls.removeTrack(position)
-      expect(SocketMessage("nowplayinglistremove", position))
     }
+
+    override suspend fun observedQueueCommands(): List<QueueCommand> {
+      scope.runCurrent()
+      val commands = sent.map { message ->
+        when (message.context) {
+          "nowplayinglistmove" -> (message.data as NowPlayingMoveRequest).toCommand()
+          "nowplayinglistremove" -> QueueCommand.Remove(message.data as Int)
+          else -> error("Unexpected command ${message.context}")
+        }
+      }
+      sent.clear()
+      return commands
+    }
+
+    private fun NowPlayingMoveRequest.toCommand() = QueueCommand.Move(from, to)
 
     override suspend fun verifyComplete() {
       scope.advanceTimeBy(COMMAND_QUIET_PERIOD_MS)

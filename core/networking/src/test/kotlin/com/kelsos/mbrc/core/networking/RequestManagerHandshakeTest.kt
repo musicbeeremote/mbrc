@@ -168,6 +168,44 @@ class RequestManagerHandshakeTest {
     )
   }
 
+  @Test
+  fun `an echoed Android greeting is rejected before sending the client id`() = runTest {
+    assertHandshakeFails(ScriptedV4Peer.greeting.copy(reply = ScriptedV4Peer.greeting.request))
+  }
+
+  @Test
+  fun `protocol confirmation cannot replace the greeting`() = runTest {
+    assertHandshakeFails(ScriptedV4Peer.greeting.copy(reply = protocolReply("4")))
+  }
+
+  @Test
+  fun `duplicate greeting cannot replace protocol confirmation`() = runTest {
+    assertHandshakeFails(*handshakeWith(ScriptedV4Peer.greeting.reply))
+  }
+
+  @Test
+  fun `auxiliary negotiation accepts legacy versions and current version`() = runTest {
+    for (version in listOf("2", "\"3\"", "4.0", "\"4.0\"")) {
+      peer.serve(*handshakeWith(protocolReply(version))) {
+        manager.openConnection().use {}
+      }
+    }
+  }
+
+  @Test
+  fun `auxiliary negotiation rejects invalid and unsupported versions`() = runTest {
+    for (version in listOf("1", "5", "6", "4.5", "\"4f\"", "\"4.5\"", "\"invalid\"")) {
+      assertHandshakeFails(*handshakeWith(protocolReply(version)))
+    }
+  }
+
+  private fun protocolReply(version: String) = """{"context":"protocol","data":$version}"""
+
+  private fun handshakeWith(reply: String?) = arrayOf(
+    ScriptedV4Peer.greeting,
+    ScriptedV4Peer.auxiliaryHandshake.last().copy(reply = reply)
+  )
+
   private suspend fun assertHandshakeFails(vararg exchanges: Exchange) {
     peer.serve(*exchanges) {
       val failure = runCatching { manager.openConnection().use {} }.exceptionOrNull()

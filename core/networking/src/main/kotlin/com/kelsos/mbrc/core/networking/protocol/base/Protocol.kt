@@ -152,6 +152,7 @@ sealed class Protocol(val context: String) {
     const val TOGGLE = "toggle"
 
     const val PROTOCOL_VERSION = 4
+    internal val supportedVersions = 2..PROTOCOL_VERSION
 
     const val UNKNOWN_COMMAND = "unknowncommand"
 

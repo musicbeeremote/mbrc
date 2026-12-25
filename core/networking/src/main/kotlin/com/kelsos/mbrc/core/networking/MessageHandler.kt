@@ -90,7 +90,7 @@ class MessageHandlerImpl(
     Protocol.ProtocolTag -> {
       val protocolVersion = parseProtocolVersion(dataPayload)
 
-      if (isVersionSupported(protocolVersion)) {
+      if (protocolVersion in Protocol.supportedVersions) {
         execute(MessageEvent(Protocol.ProtocolTag, protocolVersion))
         connectionState.updateConnection(ConnectionStatus.Connected)
         Timber.v(
@@ -130,26 +130,22 @@ class MessageHandlerImpl(
     val versionString = dataPayload.toString()
     if (versionString.isBlank()) {
       Timber.w("Empty protocol version, using default")
-      MIN_SUPPORTED_VERSION
+      Protocol.supportedVersions.first
     } else {
       val version = versionString.toFloat().toInt()
       if (version < 1) {
         Timber.w("Invalid protocol version: $version, using minimum supported")
-        MIN_SUPPORTED_VERSION
+        Protocol.supportedVersions.first
       } else {
         version
       }
     }
   } catch (e: NumberFormatException) {
     Timber.w(e, "Failed to parse protocol version: $dataPayload, using default")
-    MIN_SUPPORTED_VERSION
+    Protocol.supportedVersions.first
   }
 
-  private fun isVersionSupported(version: Int): Boolean =
-    version in MIN_SUPPORTED_VERSION..Protocol.PROTOCOL_VERSION
-
   companion object {
-    private const val MIN_SUPPORTED_VERSION = 2
     private const val MAX_CONTEXT_LENGTH = 100
     private const val MAX_DATA_LENGTH = 10_000
   }
