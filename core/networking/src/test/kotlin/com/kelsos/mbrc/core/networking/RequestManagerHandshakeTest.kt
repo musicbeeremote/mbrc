@@ -1,5 +1,6 @@
 package com.kelsos.mbrc.core.networking
 
+import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.kelsos.mbrc.core.common.data.ConnectionSettings
@@ -83,6 +84,21 @@ class RequestManagerHandshakeTest {
 
     assertThat(pages.map { it.size }).containsExactly(800, 1).inOrder()
     assertThat(pages.flatten().map { it.src }).containsExactlyElementsIn(sources).inOrder()
+  }
+
+  @Test
+  fun `disconnect during pagination preserves the first page and fails the stream`() = runTest {
+    val sources = List(800) { "library/Track-$it.flac" }
+    peer.serve(
+      *ScriptedV4Peer.auxiliaryHandshake,
+      tracks(0, sources),
+      tracks(800, emptyList()).copy(reply = null)
+    ) {
+      LibraryApiImpl(api).getTracks(null).test {
+        assertThat(awaitItem().map { it.src }).containsExactlyElementsIn(sources).inOrder()
+        assertThat(awaitError()).isInstanceOf(IOException::class.java)
+      }
+    }
   }
 
   private fun tracks(offset: Int, sources: List<String>): Exchange {

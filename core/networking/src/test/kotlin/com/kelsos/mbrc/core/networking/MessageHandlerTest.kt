@@ -2,6 +2,7 @@ package com.kelsos.mbrc.core.networking
 
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.state.AppState
 import com.kelsos.mbrc.core.common.state.ConnectionStatePublisher
 import com.kelsos.mbrc.core.common.state.ConnectionStatus
 import com.kelsos.mbrc.core.common.test.testDispatcher
@@ -397,6 +398,9 @@ class MessageHandlerTest : KoinTest {
             every { connectionState.updateConnection(any()) } answers {
               connectionFlow.value = firstArg()
             }
+            val state = AppState()
+            val commands = playbackCommands(state, Moshi.Builder().build())
+            every { actionFactory.create(any()) } answers { commands.create(firstArg()) }
             every { actionFactory.create(Protocol.Ping) } returns
               ProtocolPingHandle(messageQueue, SocketActivityChecker(testDispatchers))
             coEvery { messageQueue.queue(any()) } coAnswers {
@@ -418,6 +422,11 @@ class MessageHandlerTest : KoinTest {
               initial.forEach { messageHandler.processIncoming(it) }
               messageHandler.processIncoming(awaitItem())
               listener.await()
+              assertThat(state.playingTrack.value.title).isEqualTo("Été")
+              assertThat(state.playingTrack.value.coverUrl).isEqualTo("fixture://art")
+              assertThat(state.playingTrackRating.value.isBomb()).isTrue()
+              assertThat(state.playerStatus.value.volume).isEqualTo(40)
+              assertThat(state.lyrics.value).containsExactly("Synthetic line")
               assertThat(connection.isConnected).isFalse()
               expectNoEvents()
             }

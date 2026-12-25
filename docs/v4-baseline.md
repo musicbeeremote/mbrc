@@ -11,14 +11,18 @@ The [networking tests](../core/networking/src/test/kotlin/com/kelsos/mbrc/core/n
 | New main socket, synthetic client ID | Declare Android, accept MusicBee and select version 4 with broadcasts | One init, then track, rating, Last.fm, status, cover marker and lyrics in order. Server ping gets one empty pong. Remote EOF closes the socket. |
 | Connected with status Playing, volume text “40” | Pause once, then deliver server confirmation | Volume is 40. State stays playing until one pause reaches the peer and the server confirms paused. |
 | Playing synthetic track | Publish zero then an empty rating | Bomb followed by unrated. |
-| New connection | Refuse admission, then deliver status | Remain offline, ignore status and send no init. |
+| New connection | Refuse admission, deliver status, then reconnect | Notify the user, ignore status while offline and initialize once on reconnect. |
+| Bomb rating | Love, ban and undo | Feedback changes independently of the bomb. |
+| Volume 40 | Up, up, down before confirmation, then down and up while muted | Send 45, 50, 45, then only 5. |
+| Connected queue | Move 0 to 3 then remove 0 | Both commands arrive once in order. |
+| First 800 tracks received | Disconnect before page two | Deliver the first page and fail the stream. |
 | No session | Verify reachability | A single verification exchange without player identification. |
 | New auxiliary socket, 801 tracks titled Été with unique library/Track-N.flac sources | Browse all tracks | Broadcasts disabled, offsets 0 and 800 on one connection, all 801 paths once in order, then close. |
 | New auxiliary socket | Request cover, then repeat separately with EOF instead of a reply | Status 200 and AQID (three placeholder bytes), or IOException. No image decoding in this fixture. |
 | Two tracks advertised | Supply one track and truncate the page | Fail before publishing a partial page and close. |
 | Buffered pause | Reconnect one millisecond before, at and after expiry | Only the first case replays, exactly once. |
 
-See the plugin [handshake assertions](https://github.com/musicbeeremote/mbrc-plugin/blob/v1.5.0/packages/mbrc-core/tests/handshake.rs), [initial bundle](https://github.com/musicbeeremote/mbrc-plugin/blob/v1.5.0/packages/mbrc-core/src/server/commands/system.rs) and [V4 field types](https://github.com/musicbeeremote/mbrc-plugin/blob/v1.5.0/packages/mbrc-core/src/wire/v4.rs). The bundle case includes both optional notifications. The role of the main wire test is to check framing and dispatch order. Separate action tests cover individual reducers.
+See the plugin [handshake assertions](https://github.com/musicbeeremote/mbrc-plugin/blob/v1.5.0/packages/mbrc-core/tests/handshake.rs), [initial bundle](https://github.com/musicbeeremote/mbrc-plugin/blob/v1.5.0/packages/mbrc-core/src/server/commands/system.rs) and [V4 field types](https://github.com/musicbeeremote/mbrc-plugin/blob/v1.5.0/packages/mbrc-core/src/wire/v4.rs). The bundle case includes both optional notifications. The main socket test checks dispatch order and resulting track, rating, volume, artwork URI and lyrics. Cover storage and track persistence are simulated.
 
 ## Running and extending
 
@@ -40,7 +44,7 @@ The 27 rows follow #451. The test column identifies automated coverage of the re
 | Player state | PlayerStatusActionsTest, V4PlaybackContractTest | Check player, Media3 and widget agreement after background resume. |
 | Transport controls | MediaIntentHandlerTest, MiniControlViewModelTest, V4PlaybackContractTest | Exercise notification, headset and widget actions once each to check Android routing. |
 | Next and previous | UpdateNowPlayingTrackTest, MediaIntentHandlerTest | Repeat the same file twice and verify MusicBee advances to the correct occurrence. |
-| Volume and mute | VolumeModifyUseCaseImplTest, RemotePlayerTest | Check hardware keys, sliders and muted playback at low volume because routing and unmute depend on the host. |
+| Volume and mute | V4PlaybackContractTest, VolumeModifyUseCaseImplTest, RemotePlayerTest | Check hardware keys, sliders and muted playback at low volume because routing and unmute depend on the host. |
 | Shuffle and repeat | PlayerStatusActionsTest, PlayerViewModelTest | Check delayed AutoDJ transitions against MusicBee. |
 | Scrobbling | PlayerStatusActionsTest, PlayerViewModelTest | Verify a missing Last.fm account is handled by the host. |
 | Outputs | OutputSelectionViewModelTest, ApiBaseMalformedReplyTest | Switch between real output devices and back to verify host enumeration. |
@@ -50,9 +54,9 @@ The 27 rows follow #451. The test column identifies automated coverage of the re
 | Lyrics | UpdateLyricsTest, LyricsViewModelTest | Check delayed and absent lyrics from a live provider. |
 | Artwork | RequestManagerHandshakeTest, CoverHandlerImplTest | Check actual image decoding and delayed stream art in notifications. |
 | Ratings | V4PlaybackContractTest, RatingDialogViewModelTest, UpdateRatingTest | Verify bomb, half stars and clear after reloading the file because the fake has no tag store. |
-| Last.fm feedback | UpdateLfmRatingTest, PlayerViewModelTest | With a test account check love, ban and undo independently of stars. |
+| Last.fm feedback | V4PlaybackContractTest, UpdateLfmRatingTest, PlayerViewModelTest | With a test account check love, ban and undo independently of stars. |
 | Queue listing and changes | NowPlayingRepositoryTest, NowPlayingViewModelTest | Confirm shuffle order and current highlight with duplicates in MusicBee. |
-| Queue play, move and remove | NowPlayingViewModelTest, SelfMutationTrackerTest | Edit a filtered queue and verify desktop ordering after moves in both directions. |
+| Queue play, move and remove | V4PlaybackContractTest, NowPlayingViewModelTest, SelfMutationTrackerTest | Edit a filtered queue and verify desktop ordering after moves in both directions. |
 | Queue selection | QueueHandlerTest, QueueMenuTest | Verify next, last, now and add-all with selected start. Check grid menu, long press and browsing independently on a phone. |
 | Library browse and sync | RequestManagerHandshakeTest, ApiBaseTest, LibrarySyncUseCaseImplTest, GenreTapActionTest | Interrupt a large sync and verify search, album artists, genre destinations and scrolling on device. |
 | Album artwork | CoverCacheTest, ApiBaseMalformedReplyTest | Check recovery after fast scrolling while the plugin builds its cache. |

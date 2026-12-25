@@ -1,28 +1,47 @@
 package com.kelsos.mbrc.core.networking
 
+import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.settings.VolumeStep
 import com.kelsos.mbrc.core.common.state.AppState
 import com.kelsos.mbrc.core.common.state.ConnectionState
+import com.kelsos.mbrc.core.common.state.ConnectionStatus
+import com.kelsos.mbrc.core.common.state.LfmRating
 import com.kelsos.mbrc.core.common.test.testDispatchers
 import com.kelsos.mbrc.core.networking.client.MessageQueueImpl
 import com.kelsos.mbrc.core.networking.client.PendingCommandBuffer
 import com.kelsos.mbrc.core.networking.client.SocketMessage
+import com.kelsos.mbrc.core.networking.client.UiMessage
 import com.kelsos.mbrc.core.networking.client.UiMessageQueueImpl
 import com.kelsos.mbrc.core.networking.protocol.Clock
+import com.kelsos.mbrc.core.networking.protocol.actions.CoverHandler
 import com.kelsos.mbrc.core.networking.protocol.actions.PlayerStateHandler
+import com.kelsos.mbrc.core.networking.protocol.actions.ProtocolVersionUpdate
+import com.kelsos.mbrc.core.networking.protocol.actions.UpdateCover
+import com.kelsos.mbrc.core.networking.protocol.actions.UpdateLfmRating
+import com.kelsos.mbrc.core.networking.protocol.actions.UpdateLyrics
+import com.kelsos.mbrc.core.networking.protocol.actions.UpdateMute
+import com.kelsos.mbrc.core.networking.protocol.actions.UpdateNowPlayingTrack
 import com.kelsos.mbrc.core.networking.protocol.actions.UpdatePlayState
 import com.kelsos.mbrc.core.networking.protocol.actions.UpdatePlayerStatus
 import com.kelsos.mbrc.core.networking.protocol.actions.UpdateRating
-import com.kelsos.mbrc.core.networking.protocol.base.Protocol
-import com.kelsos.mbrc.core.networking.protocol.base.ProtocolAction
+import com.kelsos.mbrc.core.networking.protocol.actions.UpdateVolume
 import com.kelsos.mbrc.core.networking.protocol.base.ProtocolPayload
+import com.kelsos.mbrc.core.networking.protocol.payloads.NowPlayingMoveRequest
+import com.kelsos.mbrc.core.networking.protocol.usecases.CommandFactoryImpl
 import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCaseImpl
+import com.kelsos.mbrc.core.networking.protocol.usecases.VolumeModifyUseCaseImpl
+import com.kelsos.mbrc.core.networking.protocol.usecases.moveTrack
 import com.kelsos.mbrc.core.networking.protocol.usecases.pause
+import com.kelsos.mbrc.core.networking.protocol.usecases.removeTrack
 import com.squareup.moshi.Moshi
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 
 class V4PlaybackContractTest : PlaybackContract() {
@@ -39,22 +58,19 @@ class V4PlaybackContractTest : PlaybackContract() {
     private val queue = MessageQueueImpl()
     private val controls = UserActionUseCaseImpl(queue, testDispatchers)
     private val sent = mutableListOf<SocketMessage>()
-    private val publisher = mockk<PlayerStateHandler> {
-      every { playingTrackRating } returns state.playingTrackRating
-      every { updateTrackRating(any()) } answers { state.updateTrackRating(firstArg()) }
-      every { playerStatus } returns state.playerStatus
-      every { updatePlayerStatus(any()) } answers { state.updatePlayerStatus(firstArg()) }
-    }
+    private val messages = UiMessageQueueImpl()
+    private val volume = VolumeModifyUseCaseImpl(
+      state,
+      queue,
+      mockk { every { volumeStepFlow } returns flowOf(VolumeStep.Default) },
+      testDispatchers
+    )
+    private val commands = playbackCommands(state, moshi)
     private val handler = MessageHandlerImpl(
-      actionFactory = mockk {
-        every { create(Protocol.ProtocolTag) } returns ProtocolAction {}
-        every { create(Protocol.PlayerStatus) } returns UpdatePlayerStatus(publisher, moshi)
-        every { create(Protocol.NowPlayingRating) } returns UpdateRating(publisher)
-        every { create(Protocol.PlayerState) } returns UpdatePlayState(publisher)
-      },
+      actionFactory = mockk { every { create(any()) } answers { commands.create(firstArg()) } },
       messageQueue = queue,
       pendingCommands = PendingCommandBuffer(Clock { scope.testScheduler.currentTime }),
-      uiMessageQueue = UiMessageQueueImpl(),
+      uiMessageQueue = messages,
       connectionState = status,
       clientIdProvider = { "client" },
       librarySyncTrigger = mockk(relaxed = true),
@@ -89,7 +105,12 @@ class V4PlaybackContractTest : PlaybackContract() {
 
     override suspend fun refuse() {
       begin()
-      handler.processIncoming(SocketMessage("notallowed"))
+      status.updateConnection(ConnectionStatus.Authenticating)
+      messages.messages.test {
+        handler.processIncoming(SocketMessage("notallowed"))
+        assertThat(awaitItem()).isEqualTo(UiMessage.NotAllowed)
+        expectNoEvents()
+      }
     }
 
     override suspend fun startPlaying() {
@@ -114,9 +135,73 @@ class V4PlaybackContractTest : PlaybackContract() {
       handler.processIncoming(SocketMessage("playerstate", "Paused"))
     }
 
+    override suspend fun publishFeedback(value: LfmRating) {
+      handler.processIncoming(SocketMessage("nowplayinglfmrating", value.toActionString()))
+    }
+
+    override suspend fun changeVolume(increase: Boolean) {
+      if (increase) volume.tryIncrease() else volume.tryDecrease()
+    }
+
+    override suspend fun confirmVolume(vararg values: Int) {
+      scope.runCurrent()
+      assertThat(sent).containsExactlyElementsIn(values.map { SocketMessage("playervolume", it) })
+        .inOrder()
+      sent.clear()
+      handler.processIncoming(SocketMessage("playervolume", values.last()))
+    }
+
+    override suspend fun publishMute() {
+      handler.processIncoming(SocketMessage("playermute", true))
+    }
+
+    override suspend fun move(from: Int, to: Int) {
+      controls.moveTrack(NowPlayingMoveRequest(from, to))
+      expect(SocketMessage("nowplayinglistmove", NowPlayingMoveRequest(from, to)))
+    }
+
+    override suspend fun remove(position: Int) {
+      controls.removeTrack(position)
+      expect(SocketMessage("nowplayinglistremove", position))
+    }
+
     override suspend fun verifyComplete() {
+      scope.advanceTimeBy(COMMAND_QUIET_PERIOD_MS)
       scope.runCurrent()
       assertThat(sent).isEmpty()
+    }
+  }
+}
+
+private const val COMMAND_QUIET_PERIOD_MS = 1_500L
+
+internal fun playbackCommands(state: AppState, moshi: Moshi): CommandFactoryImpl {
+  val publisher = mockk<PlayerStateHandler> {
+    every { updateTrackDetails(any()) } answers { state.updateTrackDetails(firstArg()) }
+    every { playingTrack } returns state.playingTrack
+    every { updatePlayingTrack(any()) } answers { state.updatePlayingTrack(firstArg()) }
+    every { updateLyrics(any()) } answers { state.updateLyrics(firstArg()) }
+    every { playingTrackRating } returns state.playingTrackRating
+    every { updateTrackRating(any()) } answers { state.updateTrackRating(firstArg()) }
+    every { playerStatus } returns state.playerStatus
+    every { updatePlayerStatus(any()) } answers { state.updatePlayerStatus(firstArg()) }
+  }
+  val covers = mockk<CoverHandler>(relaxed = true) {
+    coEvery { fetchAndStoreCover() } returns "fixture://art"
+  }
+  return CommandFactoryImpl { type ->
+    when (type) {
+      ProtocolVersionUpdate::class -> ProtocolVersionUpdate()
+      UpdatePlayerStatus::class -> UpdatePlayerStatus(publisher, moshi)
+      UpdatePlayState::class -> UpdatePlayState(publisher)
+      UpdateRating::class -> UpdateRating(publisher)
+      UpdateLfmRating::class -> UpdateLfmRating(publisher)
+      UpdateMute::class -> UpdateMute(publisher)
+      UpdateVolume::class -> UpdateVolume(publisher)
+      UpdateLyrics::class -> UpdateLyrics(moshi, publisher)
+      UpdateNowPlayingTrack::class -> UpdateNowPlayingTrack(publisher, mockk(relaxed = true), moshi)
+      UpdateCover::class -> UpdateCover(moshi, covers, publisher)
+      else -> error("Unexpected action $type")
     }
   }
 }
