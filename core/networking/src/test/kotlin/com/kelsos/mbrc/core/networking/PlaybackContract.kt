@@ -2,13 +2,11 @@ package com.kelsos.mbrc.core.networking
 
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.state.ClientObservation
 import com.kelsos.mbrc.core.common.state.ConnectionStatus
 import com.kelsos.mbrc.core.common.state.LfmRating
 import com.kelsos.mbrc.core.common.state.PlayerState
-import com.kelsos.mbrc.core.common.state.PlayerStatusModel
-import com.kelsos.mbrc.core.common.state.TrackRating
 import com.kelsos.mbrc.core.common.test.testDispatcher
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -22,12 +20,13 @@ abstract class PlaybackContract {
 
   interface Session {
     suspend fun observedQueueCommands(): List<QueueCommand>
-    val connection: StateFlow<ConnectionStatus>
-    val player: StateFlow<PlayerStatusModel>
-    val feedback: StateFlow<TrackRating>
+    val client: ClientObservation
 
     suspend fun connect()
     suspend fun refuse()
+    suspend fun disconnect()
+    suspend fun publishTrack(title: String, hasCover: Boolean)
+    suspend fun publishPosition(currentMs: Long, totalMs: Long)
     suspend fun startPlaying()
     suspend fun publishBomb()
     suspend fun clearRating()
@@ -45,11 +44,45 @@ abstract class PlaybackContract {
   abstract fun TestScope.openSession(): Session
 
   @Test
+  fun `paused items remain visible and a missing cover clears across reconnect`() =
+    runTest(testDispatcher) {
+      val session = openSession()
+      val client = session.client
+      assertThat(client.playingTrack.value.title).isEmpty()
+      client.connection.test {
+        assertThat(awaitItem()).isEqualTo(ConnectionStatus.Offline)
+        session.connect()
+        assertThat(awaitItem()).isEqualTo(ConnectionStatus.Connected)
+        session.publishTrack("First", hasCover = true)
+        session.startPlaying()
+        session.publishPosition(1_000, 30_000)
+        assertThat(client.playingPosition.value.current).isEqualTo(1_000L)
+        assertThat(client.playerStatus.value.state).isEqualTo(PlayerState.Playing)
+        session.pause()
+        session.acknowledgePause()
+        assertThat(client.playerStatus.value.state).isEqualTo(PlayerState.Paused)
+        assertThat(client.playingTrack.value.title).isEqualTo("First")
+        assertThat(client.playingTrack.value.coverUrl).isNotEmpty()
+        session.publishTrack("Second", hasCover = false)
+        assertThat(client.playingTrack.value.title).isEqualTo("Second")
+        assertThat(client.playingTrack.value.coverUrl).isEmpty()
+        session.disconnect()
+        assertThat(awaitItem()).isEqualTo(ConnectionStatus.Offline)
+        session.connect()
+        assertThat(awaitItem()).isEqualTo(ConnectionStatus.Connected)
+        session.startPlaying()
+        assertThat(client.playerStatus.value.state).isEqualTo(PlayerState.Playing)
+        session.verifyComplete()
+        expectNoEvents()
+      }
+    }
+
+  @Test
   fun `one pause intent waits for the server and pauses once`() = runTest(testDispatcher) {
     val session = openSession()
     session.connect()
-    assertThat(session.connection.value).isEqualTo(ConnectionStatus.Connected)
-    session.player.test {
+    assertThat(session.client.connection.value).isEqualTo(ConnectionStatus.Connected)
+    session.client.playerStatus.test {
       awaitItem()
       session.startPlaying()
       val playing = awaitItem()
@@ -70,7 +103,7 @@ abstract class PlaybackContract {
     val session = openSession()
     session.connect()
     session.startPlaying()
-    session.feedback.test {
+    session.client.playingTrackRating.test {
       awaitItem()
       session.publishBomb()
       assertThat(awaitItem().isBomb()).isTrue()
@@ -85,12 +118,12 @@ abstract class PlaybackContract {
   fun `refusal leaves the client offline and ignores playback events`() = runTest(testDispatcher) {
     val session = openSession()
     session.refuse()
-    assertThat(session.connection.value).isEqualTo(ConnectionStatus.Offline)
+    assertThat(session.client.connection.value).isEqualTo(ConnectionStatus.Offline)
     session.startPlaying()
-    assertThat(session.player.value.state).isNotEqualTo(PlayerState.Playing)
+    assertThat(session.client.playerStatus.value.state).isNotEqualTo(PlayerState.Playing)
     session.connect()
     session.startPlaying()
-    assertThat(session.player.value.state).isEqualTo(PlayerState.Playing)
+    assertThat(session.client.playerStatus.value.state).isEqualTo(PlayerState.Playing)
     session.verifyComplete()
   }
 
@@ -99,7 +132,7 @@ abstract class PlaybackContract {
     val session = openSession()
     session.connect()
     session.publishBomb()
-    session.feedback.test {
+    session.client.playingTrackRating.test {
       awaitItem()
       for (value in listOf(LfmRating.Loved, LfmRating.Banned, LfmRating.Normal)) {
         session.publishFeedback(value)
@@ -121,9 +154,9 @@ abstract class PlaybackContract {
     session.changeVolume(increase = true)
     session.changeVolume(increase = false)
     session.confirmVolume(45, 50, 45)
-    assertThat(session.player.value.volume).isEqualTo(45)
+    assertThat(session.client.playerStatus.value.volume).isEqualTo(45)
     session.publishMute()
-    assertThat(session.player.value.mute).isTrue()
+    assertThat(session.client.playerStatus.value.mute).isTrue()
     session.changeVolume(increase = false)
     session.changeVolume(increase = true)
     session.confirmVolume(5)

@@ -4,9 +4,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.kelsos.mbrc.core.common.settings.ChangeLogChecker
-import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
 import com.kelsos.mbrc.core.common.state.LfmRating
+import com.kelsos.mbrc.core.common.state.PlayerObservation
 import com.kelsos.mbrc.core.common.state.PlayerState
 import com.kelsos.mbrc.core.common.state.PlayerStatusModel
 import com.kelsos.mbrc.core.common.state.PlayingPosition
@@ -53,7 +53,7 @@ class PlayerViewModelTest : KoinTest {
   private val showAlbumArtistFlow = MutableStateFlow(false)
 
   private val testModule = module {
-    single<AppStateFlow> {
+    single<PlayerObservation> {
       mockk(relaxed = true) {
         every { playingTrack } returns playingTrackFlow
         every { playingPosition } returns playingPositionFlow
