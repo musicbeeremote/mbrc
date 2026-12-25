@@ -8,7 +8,6 @@ import com.kelsos.mbrc.core.networking.protocol.base.Protocol
 import com.kelsos.mbrc.core.networking.protocol.base.ProtocolPayload
 import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.JsonEncodingException
-import java.io.BufferedReader
 import java.io.IOException
 import java.net.Socket
 import java.nio.charset.Charset
@@ -36,29 +35,22 @@ class RequestManagerImpl(
       val inputStream = socket.getInputStream()
       val bufferedReader = inputStream.bufferedReader(Charset.defaultCharset())
 
+      val connection = ActiveConnection(socket, bufferedReader)
       var handshakeDone = false
       try {
-        while (handshake) {
-          if (socket.isHandshakeComplete(bufferedReader)) {
-            break
-          }
-        }
+        if (handshake) connection.completeHandshake()
         handshakeDone = true
+        connection
       } finally {
-        if (!handshakeDone) {
-          socket.close()
-        }
+        if (!handshakeDone) connection.close()
       }
-
-      return@withContext ActiveConnection(socket, bufferedReader)
     }
 
-  private suspend fun Socket.isHandshakeComplete(bufferedReader: BufferedReader): Boolean {
-    val line =
-      withContext(dispatchers.network) {
-        bufferedReader.readLine()
-      }
-    if (!line.isNullOrEmpty()) {
+  private suspend fun ActiveConnection.completeHandshake() {
+    while (true) {
+      val line = readLine()
+      if (line.isBlank()) throw IOException("Missing auxiliary handshake reply")
+
       val message = try {
         deserializationAdapter.objectify(line, SocketMessage::class)
       } catch (e: JsonDataException) {
@@ -69,28 +61,17 @@ class RequestManagerImpl(
         throw UnexpectedHandshakeReplyException(e)
       }
 
-      val context = Protocol.Companion.fromString(message.context)
-      Timber.v("incoming context => ${context.context}")
-      val isDone =
-        when (context) {
-          Protocol.Player -> {
-            val payload = getProtocolPayload()
-            send(SocketMessage.create(Protocol.ProtocolTag, payload))
-            false
-          }
-
-          Protocol.ProtocolTag -> {
-            Timber.v("socket handshake complete")
-            true
-          }
-
-          else -> false
-        }
-      return isDone
+      when (Protocol.fromString(message.context)) {
+        Protocol.Player -> send(protocolRequest())
+        Protocol.ProtocolTag -> return
+        Protocol.ClientNotAllowed -> throw IOException("Auxiliary connection refused")
+        else -> continue
+      }
     }
-    Timber.v("was empty")
-    return true
   }
+
+  private suspend fun protocolRequest(): ByteArray =
+    SocketMessage.create(Protocol.ProtocolTag, getProtocolPayload()).getBytes()
 
   private suspend fun getProtocolPayload(): ProtocolPayload = ProtocolPayload(
     noBroadcast = true,
