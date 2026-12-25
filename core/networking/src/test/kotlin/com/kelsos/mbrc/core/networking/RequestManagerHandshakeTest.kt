@@ -141,6 +141,40 @@ class RequestManagerHandshakeTest {
     server.close()
   }
 
+  @Test
+  fun `EOF before greeting fails the auxiliary handshake`() = runTest {
+    assertHandshakeFails(ScriptedV4Peer.greeting.copy(reply = null))
+  }
+
+  @Test
+  fun `EOF before protocol confirmation fails the auxiliary handshake`() = runTest {
+    assertHandshakeFails(
+      ScriptedV4Peer.greeting,
+      ScriptedV4Peer.auxiliaryHandshake.last().copy(reply = null)
+    )
+  }
+
+  @Test
+  fun `blank greeting fails the auxiliary handshake`() = runTest {
+    assertHandshakeFails(ScriptedV4Peer.greeting.copy(reply = ""))
+  }
+
+  @Test
+  fun `refusal closes the auxiliary connection without waiting for server EOF`() = runTest {
+    val refusal = """{"context":"notallowed","data":""}"""
+    assertHandshakeFails(
+      ScriptedV4Peer.greeting,
+      ScriptedV4Peer.auxiliaryHandshake.last().copy(reply = refusal)
+    )
+  }
+
+  private suspend fun assertHandshakeFails(vararg exchanges: Exchange) {
+    peer.serve(*exchanges) {
+      val failure = runCatching { manager.openConnection().use {} }.exceptionOrNull()
+      assertThat(failure).isInstanceOf(IOException::class.java)
+    }
+  }
+
   private fun assertRejected(reply: String) = runTest {
     peer.serve(Exchange("""{"context":"player","data":"Android"}""", reply)) {
       val thrown = runCatching { manager.openConnection() }.exceptionOrNull()
