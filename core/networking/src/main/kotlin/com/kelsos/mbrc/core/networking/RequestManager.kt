@@ -10,9 +10,7 @@ import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.JsonEncodingException
 import java.io.IOException
 import java.net.Socket
-import java.nio.charset.Charset
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 
 interface RequestManager {
   suspend fun openConnection(handshake: Boolean = true): ActiveConnection
@@ -28,21 +26,20 @@ class RequestManagerImpl(
   private val dispatchers: AppCoroutineDispatchers
 ) : RequestManager {
   override suspend fun openConnection(handshake: Boolean): ActiveConnection =
-    withContext(dispatchers.network) {
-      val firstMessage = if (handshake) SocketMessage.create(Protocol.Player, "Android") else null
-      val socket = connect(firstMessage)
+    openConnection(handshake, Socket())
 
-      val inputStream = socket.getInputStream()
-      val bufferedReader = inputStream.bufferedReader(Charset.defaultCharset())
-
-      val connection = ActiveConnection(socket, bufferedReader)
-      var handshakeDone = false
-      try {
-        if (handshake) connection.completeHandshake()
-        handshakeDone = true
+  internal suspend fun openConnection(handshake: Boolean, socket: Socket): ActiveConnection =
+    socket.closeOnSetupFailure {
+      withContext(dispatchers.network) {
+        val settings = connectionProvider.getDefault() ?: throw NoDefaultConnectionException()
+        socket.soTimeout = SO_TIMEOUT_MS
+        socket.connect(settings.toSocketAddress(), Connection.CONNECT_TIMEOUT)
+        val connection = ActiveConnection(socket, socket.getInputStream().bufferedReader())
+        if (handshake) {
+          connection.send(SocketMessage.create(Protocol.Player, "Android").getBytes())
+          connection.completeHandshake()
+        }
         connection
-      } finally {
-        if (!handshakeDone) connection.close()
       }
     }
 
@@ -102,34 +99,8 @@ class RequestManagerImpl(
       }
     }
 
-  private fun connect(firstMessage: SocketMessage?): Socket {
-    val connectionSettings = connectionProvider.getDefault()
-      ?: throw NoDefaultConnectionException()
-
-    try {
-      Timber.v("Preparing connection to $connectionSettings")
-      val socketAddress = connectionSettings.toSocketAddress()
-      Timber.v("Creating new socket")
-
-      val socket = Socket()
-      socket.soTimeout = SO_TIMEOUT_MS
-      socket.connect(socketAddress)
-      firstMessage?.let { message ->
-        socket.send(message)
-      }
-      return socket
-    } catch (e: IOException) {
-      Timber.v(e, "failed to create socket")
-      throw e
-    }
-  }
-
   private fun SocketMessage.getBytes(): ByteArray =
     (serializationAdapter.stringify(this) + "\r\n").toByteArray()
-
-  private fun Socket.send(socketMessage: SocketMessage) {
-    this.outputStream.write(socketMessage.getBytes())
-  }
 
   companion object {
     private val VERSION_FORMAT = Regex("""[0-9]+(?:[.]0+)?""")

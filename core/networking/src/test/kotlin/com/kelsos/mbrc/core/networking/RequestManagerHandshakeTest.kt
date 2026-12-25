@@ -18,10 +18,16 @@ import io.mockk.mockk
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.net.Socket
+import java.net.SocketAddress
+import java.net.SocketTimeoutException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Test
 
@@ -59,6 +65,59 @@ class RequestManagerHandshakeTest {
 
   private val peer = ScriptedV4Peer(server)
   private val api = ApiBase(DeserializationAdapterImpl(moshi), manager)
+
+  @Test
+  fun `main and auxiliary sockets time out and close on failed connect`() = runTest {
+    val attempts = listOf<suspend (Socket) -> Unit>(
+      { Connection.connect(server.localSocketAddress, it) },
+      { manager.openConnection(handshake = true, socket = it) },
+      { manager.openConnection(handshake = false, socket = it) }
+    )
+    for (attempt in attempts) {
+      val socket = object : Socket() {
+        override fun connect(endpoint: SocketAddress, timeout: Int) {
+          assertThat(timeout).isEqualTo(8_000)
+          throw SocketTimeoutException()
+        }
+      }
+      val failure = runCatching { attempt(socket) }.exceptionOrNull()
+      assertThat(failure).isInstanceOf(SocketTimeoutException::class.java)
+      assertThat(socket.isClosed).isTrue()
+    }
+  }
+
+  @Test
+  fun `cancellation before handing off a connected probe closes its socket`() = runTest {
+    val owner = Job()
+    val socket = object : Socket() {
+      override fun getInputStream() = super.getInputStream().also { owner.cancel() }
+    }
+    val failure = runCatching {
+      withContext(owner) { manager.openConnection(handshake = false, socket = socket) }
+    }.exceptionOrNull()
+    assertThat(failure).isInstanceOf(CancellationException::class.java)
+    assertThat(socket.isClosed).isTrue()
+  }
+
+  @Test
+  fun `auxiliary socket closes if acquiring the input stream fails`() = runTest {
+    val socket = object : Socket() {
+      override fun getInputStream() = throw IOException("Input unavailable")
+    }
+    val failure = runCatching { manager.openConnection(true, socket) }.exceptionOrNull()
+    assertThat(failure).hasMessageThat().isEqualTo("Input unavailable")
+    assertThat(socket.isClosed).isTrue()
+  }
+
+  @Test
+  fun `auxiliary socket closes if writing the greeting fails`() = runTest {
+    val socket = object : Socket() {
+      override fun getOutputStream() = throw IOException("Output unavailable")
+    }
+    val failure = runCatching { manager.openConnection(true, socket) }.exceptionOrNull()
+    assertThat(failure).hasMessageThat().isEqualTo("Output unavailable")
+    assertThat(socket.isClosed).isTrue()
+  }
 
   @Test
   fun `reachability probe skips the player handshake`() = runTest {

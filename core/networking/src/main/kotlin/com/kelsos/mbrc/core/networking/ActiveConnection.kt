@@ -4,7 +4,6 @@ import java.io.BufferedReader
 import java.io.Closeable
 import java.io.IOException
 import java.net.Socket
-import timber.log.Timber
 
 class ActiveConnection(
   private val socket: Socket,
@@ -41,18 +40,7 @@ class ActiveConnection(
   }
 
   override fun close() {
-    socket.cleanup()
-  }
-
-  private fun Socket.cleanup() {
-    Timber.v("Cleaning auxiliary socket")
-    if (!this.isClosed) {
-      try {
-        this.close()
-      } catch (ex: IOException) {
-        Timber.v(ex, "Failed to clause the auxiliary socket")
-      }
-    }
+    socket.closeSafely()
   }
 
   private companion object {
