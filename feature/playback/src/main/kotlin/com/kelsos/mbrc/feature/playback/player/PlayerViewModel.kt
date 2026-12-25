@@ -3,8 +3,8 @@ package com.kelsos.mbrc.feature.playback.player
 import androidx.lifecycle.viewModelScope
 import com.kelsos.mbrc.core.common.mvvm.BaseViewModel
 import com.kelsos.mbrc.core.common.settings.ChangeLogChecker
-import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
+import com.kelsos.mbrc.core.common.state.PlayerObservation
 import com.kelsos.mbrc.core.common.state.PlayingPosition
 import com.kelsos.mbrc.core.common.state.TrackDetails
 import com.kelsos.mbrc.core.common.state.TrackInfo
@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 @OptIn(FlowPreview::class)
 class PlayerViewModel(
   changeLogChecker: ChangeLogChecker,
-  appState: AppStateFlow,
+  player: PlayerObservation,
   private val userActionUseCase: UserActionUseCase,
   volume: VolumeModifyUseCase,
   settingsManager: SettingsManager
@@ -36,39 +36,39 @@ class PlayerViewModel(
   private val progressRelay: MutableSharedFlow<Int> = MutableSharedFlow()
 
   // Separate flows for granular recomposition
-  val playingTrack: StateFlow<TrackInfo> = appState.playingTrack
+  val playingTrack: StateFlow<TrackInfo> = player.playingTrack
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), BasicTrackInfo())
 
-  val playingPosition: StateFlow<PlayingPosition> = appState.playingPosition
+  val playingPosition: StateFlow<PlayingPosition> = player.playingPosition
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PlayingPosition())
 
-  val trackRating: StateFlow<TrackRating> = appState.playingTrackRating
+  val trackRating: StateFlow<TrackRating> = player.playingTrackRating
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TrackRating())
 
-  val volumeState: StateFlow<VolumeState> = appState.playerStatus
+  val volumeState: StateFlow<VolumeState> = player.playerStatus
     .map { VolumeState(volume = it.volume, mute = it.mute) }
     .distinctUntilChanged()
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), VolumeState())
 
-  val playbackState: StateFlow<PlaybackState> = appState.playerStatus
+  val playbackState: StateFlow<PlaybackState> = player.playerStatus
     .map { PlaybackState(playerState = it.state, shuffle = it.shuffle, repeat = it.repeat) }
     .distinctUntilChanged()
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PlaybackState())
 
-  val isScrobbling: StateFlow<Boolean> = appState.playerStatus
+  val isScrobbling: StateFlow<Boolean> = player.playerStatus
     .map { it.scrobbling }
     .distinctUntilChanged()
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
-  val trackDetails: StateFlow<TrackDetails> = appState.playingTrackDetails
+  val trackDetails: StateFlow<TrackDetails> = player.playingTrackDetails
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TrackDetails.EMPTY)
 
   val displayArtist: StateFlow<String> =
-    appState.displayArtistFlow(settingsManager.showAlbumArtistFlow)
+    player.displayArtistFlow(settingsManager.showAlbumArtistFlow)
       .stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
-        appState.playingTrack.value.artist
+        player.playingTrack.value.artist
       )
 
   val showRatingOnPlayer: StateFlow<Boolean> = settingsManager.showRatingOnPlayerFlow

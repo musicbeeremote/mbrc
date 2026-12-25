@@ -4,12 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-interface AppStateFlow {
-  val playerStatus: StateFlow<PlayerStatusModel>
-  val playingTrack: StateFlow<TrackInfo>
-  val playingTrackRating: StateFlow<TrackRating>
-  val playingTrackDetails: StateFlow<TrackDetails>
-  val playingPosition: StateFlow<PlayingPosition>
+interface AppStateFlow : PlayerObservation {
   val lyrics: StateFlow<List<String>>
 }
 

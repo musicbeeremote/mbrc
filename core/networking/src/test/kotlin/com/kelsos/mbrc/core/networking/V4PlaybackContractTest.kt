@@ -23,6 +23,7 @@ import com.kelsos.mbrc.core.networking.protocol.actions.UpdateLyrics
 import com.kelsos.mbrc.core.networking.protocol.actions.UpdateMute
 import com.kelsos.mbrc.core.networking.protocol.actions.UpdateNowPlayingTrack
 import com.kelsos.mbrc.core.networking.protocol.actions.UpdatePlayState
+import com.kelsos.mbrc.core.networking.protocol.actions.UpdatePlaybackPositionCommand
 import com.kelsos.mbrc.core.networking.protocol.actions.UpdatePlayerStatus
 import com.kelsos.mbrc.core.networking.protocol.actions.UpdateRating
 import com.kelsos.mbrc.core.networking.protocol.actions.UpdateVolume
@@ -50,9 +51,7 @@ class V4PlaybackContractTest : PlaybackContract() {
   private class V4Session(private val scope: TestScope) : Session {
     private val state = AppState()
     private val status = ConnectionState()
-    override val connection = status.connection
-    override val player = state.playerStatus
-    override val feedback = state.playingTrackRating
+    override val client = LegacyClient(state, status)
     private val moshi = Moshi.Builder().build()
 
     private val queue = MessageQueueImpl()
@@ -111,6 +110,22 @@ class V4PlaybackContractTest : PlaybackContract() {
         assertThat(awaitItem()).isEqualTo(UiMessage.NotAllowed)
         expectNoEvents()
       }
+    }
+
+    override suspend fun disconnect() {
+      status.updateConnection(ConnectionStatus.Offline)
+    }
+
+    override suspend fun publishTrack(title: String, hasCover: Boolean) {
+      val track = mapOf("title" to title, "path" to "library/$title.flac")
+      handler.processIncoming(SocketMessage("nowplayingtrack", track))
+      val cover = mapOf("status" to if (hasCover) 1 else 404)
+      handler.processIncoming(SocketMessage("nowplayingcover", cover))
+    }
+
+    override suspend fun publishPosition(currentMs: Long, totalMs: Long) {
+      val position = mapOf("current" to currentMs, "total" to totalMs)
+      handler.processIncoming(SocketMessage("nowplayingposition", position))
     }
 
     override suspend fun startPlaying() {
@@ -193,6 +208,7 @@ internal fun playbackCommands(state: AppState, moshi: Moshi): CommandFactoryImpl
     every { updateTrackDetails(any()) } answers { state.updateTrackDetails(firstArg()) }
     every { playingTrack } returns state.playingTrack
     every { updatePlayingTrack(any()) } answers { state.updatePlayingTrack(firstArg()) }
+    every { updatePlayingPosition(any()) } answers { state.updatePlayingPosition(firstArg()) }
     every { updateLyrics(any()) } answers { state.updateLyrics(firstArg()) }
     every { playingTrackRating } returns state.playingTrackRating
     every { updateTrackRating(any()) } answers { state.updateTrackRating(firstArg()) }
@@ -205,6 +221,7 @@ internal fun playbackCommands(state: AppState, moshi: Moshi): CommandFactoryImpl
   return CommandFactoryImpl { type ->
     when (type) {
       ProtocolVersionUpdate::class -> ProtocolVersionUpdate()
+      UpdatePlaybackPositionCommand::class -> UpdatePlaybackPositionCommand(moshi, publisher)
       UpdatePlayerStatus::class -> UpdatePlayerStatus(publisher, moshi)
       UpdatePlayState::class -> UpdatePlayState(publisher)
       UpdateRating::class -> UpdateRating(publisher)

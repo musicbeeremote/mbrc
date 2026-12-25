@@ -70,7 +70,19 @@ Global application state is managed through dedicated StateFlow holders:
 - **`AppState` / `AppStateFlow`**: Current playing track, position, player status
 - **`ConnectionStateFlow`**: Connection status to MusicBee plugin
 
-These are injected where needed and provide reactive updates across the app.
+The player reads status, current track, position, rating and details through `PlayerObservation`. `ClientObservation` adds connection state. Koin binds both to one `LegacyClient` in `core/networking`. It exposes the existing publishers’ StateFlows directly. Collecting them starts no connection, command pump or additional state cache. The service and widgets keep their existing dependencies.
+
+### Remaining V4 dependencies
+
+| Area | Networking imports still in use | Follow-up |
+| --- | --- | --- |
+| Player, mini controls and app media controls | `Protocol`, `UserActionUseCase`, volume and transport actions | #453 |
+| Playback queue and app adapters | `PlaybackApi`, `NowPlayingDto`, move requests, mutation tracking and queue actions | #454 |
+| Library, playlists and radio | `LibraryApi`, `QueueApi`, `ContentApi`, artwork and catalog DTOs, play and queue actions | #454 |
+| Output picker | `OutputApi`, `OutputResponse` and connection errors | #454 |
+| App services, settings and connection management | Connection lifecycle, discovery, connect links, UI messages, protocol handlers and serialization | Keep the existing V4 path through #455 |
+
+The observation change adds no settings, saved connection fields or Room migrations. Reverting the player dependency and bindings requires no data conversion.
 
 ### Feature State
 

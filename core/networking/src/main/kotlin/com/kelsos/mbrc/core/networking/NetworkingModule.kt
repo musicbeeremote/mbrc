@@ -3,6 +3,8 @@ package com.kelsos.mbrc.core.networking
 import android.app.Application
 import android.net.ConnectivityManager
 import android.net.nsd.NsdManager
+import com.kelsos.mbrc.core.common.state.ClientObservation
+import com.kelsos.mbrc.core.common.state.PlayerObservation
 import com.kelsos.mbrc.core.networking.api.ContentApi
 import com.kelsos.mbrc.core.networking.api.ContentApiImpl
 import com.kelsos.mbrc.core.networking.api.LibraryApi
@@ -97,6 +99,11 @@ val networkingModule = module {
   // Serialization
   singleOf(::SerializationAdapterImpl) { bind<SerializationAdapter>() }
   singleOf(::DeserializationAdapterImpl) { bind<DeserializationAdapter>() }
+
+  singleOf(::LegacyClient) {
+    bind<PlayerObservation>()
+    bind<ClientObservation>()
+  }
 
   // Core networking
   single<Clock> { Clock { System.currentTimeMillis() } }

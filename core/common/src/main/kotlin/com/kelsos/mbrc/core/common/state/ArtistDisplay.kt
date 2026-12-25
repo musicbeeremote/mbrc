@@ -11,6 +11,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 fun displayArtist(track: TrackInfo, details: TrackDetails, showAlbumArtist: Boolean): String =
   if (showAlbumArtist) details.albumArtist.ifBlank { track.artist } else track.artist
 
-fun AppStateFlow.displayArtistFlow(showAlbumArtist: Flow<Boolean>): Flow<String> =
+fun PlayerObservation.displayArtistFlow(showAlbumArtist: Flow<Boolean>): Flow<String> =
   combine(playingTrack, playingTrackDetails, showAlbumArtist, ::displayArtist)
     .distinctUntilChanged()
