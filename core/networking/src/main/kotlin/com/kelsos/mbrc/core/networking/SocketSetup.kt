@@ -2,6 +2,7 @@ package com.kelsos.mbrc.core.networking
 
 import java.io.IOException
 import java.net.Socket
+import kotlinx.coroutines.suspendCancellableCoroutine
 import timber.log.Timber
 
 internal inline fun <T> Socket.closeOnSetupFailure(setup: () -> T): T {
@@ -22,3 +23,10 @@ internal fun Socket.closeSafely() {
     Timber.w(e, "Failed to close socket")
   }
 }
+
+// Socket reads and connects do not observe coroutine cancellation until the socket closes.
+internal suspend fun <T> Socket.setupIo(operation: () -> T): T =
+  suspendCancellableCoroutine { continuation ->
+    continuation.invokeOnCancellation { closeSafely() }
+    continuation.resumeWith(runCatching(operation))
+  }
