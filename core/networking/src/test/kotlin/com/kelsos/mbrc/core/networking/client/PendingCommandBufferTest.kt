@@ -138,13 +138,17 @@ class PendingCommandBufferTest {
   }
 
   @Test
-  fun `commands older than the ttl are dropped instead of replayed`() {
-    val buffer = buffer(ttlMs = 10_000L)
-    buffer.stash(SocketMessage.create(Protocol.PlayerPlayPause))
-
-    now += 10_000L
-
-    assertThat(buffer.drain()).isEmpty()
+  fun `reconnect replays a command only before its expiry`() {
+    val ttl = PendingCommandBuffer.DEFAULT_TTL_MS
+    val pause = SocketMessage.create(Protocol.PlayerPause)
+    for (age in listOf(ttl - 1, ttl, ttl + 1)) {
+      val buffer = buffer()
+      buffer.stash(pause)
+      now += age
+      val expected = if (age < ttl) listOf(pause) else emptyList()
+      assertThat(buffer.drain()).isEqualTo(expected)
+      assertThat(buffer.drain()).isEmpty()
+    }
   }
 
   @Test
