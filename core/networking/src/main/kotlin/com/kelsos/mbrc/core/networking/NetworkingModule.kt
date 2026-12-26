@@ -3,6 +3,13 @@ package com.kelsos.mbrc.core.networking
 import android.app.Application
 import android.net.ConnectivityManager
 import android.net.nsd.NsdManager
+import com.kelsos.mbrc.core.common.catalog.CatalogControls
+import com.kelsos.mbrc.core.common.catalog.ContentCatalog
+import com.kelsos.mbrc.core.common.catalog.LibraryCatalog
+import com.kelsos.mbrc.core.common.catalog.Outputs
+import com.kelsos.mbrc.core.common.catalog.PlaybackCatalog
+import com.kelsos.mbrc.core.common.catalog.QueueControls
+import com.kelsos.mbrc.core.common.catalog.QueueWriter
 import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
 import com.kelsos.mbrc.core.common.state.ClientObservation
@@ -158,10 +165,17 @@ val networkingModule = module {
   singleOf(::ReachableHostFinder)
 
   // Domain-specific API implementations
+  singleOf(::LegacyLibraryCatalog) { bind<LibraryCatalog>() }
   singleOf(::LibraryApiImpl) { bind<LibraryApi>() }
+  singleOf(::LegacyQueueWriter) { bind<QueueWriter>() }
+  singleOf(::LegacyQueueControls) { bind<QueueControls>() }
+  singleOf(::LegacyCatalogControls) { bind<CatalogControls>() }
   singleOf(::QueueApiImpl) { bind<QueueApi>() }
+  singleOf(::LegacyPlaybackCatalog) { bind<PlaybackCatalog>() }
   singleOf(::PlaybackApiImpl) { bind<PlaybackApi>() }
+  singleOf(::LegacyContentCatalog) { bind<ContentCatalog>() }
   singleOf(::ContentApiImpl) { bind<ContentApi>() }
+  singleOf(::LegacyOutputs) { bind<Outputs>() }
   singleOf(::OutputApiImpl) { bind<OutputApi>() }
 
   // Command factory

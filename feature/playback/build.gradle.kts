@@ -23,7 +23,6 @@ dependencies {
   implementation(project(":core:common"))
   implementation(project(":core:ui"))
   implementation(project(":core:data"))
-  implementation(project(":core:networking"))
   implementation(project(":feature:minicontrol"))
   implementation(project(":feature:misc"))
   implementation(project(":feature:settings"))
@@ -43,6 +42,7 @@ dependencies {
   implementation(libs.androidx.palette)
   ksp(libs.squareup.moshi.codegen)
 
+  testImplementation(project(":core:networking"))
   testImplementation(testFixtures(project(":core:common")))
   testImplementation(libs.androidx.room.testing)
   testImplementation(libs.androidx.arch.core.testing)

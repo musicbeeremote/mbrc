@@ -1,6 +1,7 @@
 package com.kelsos.mbrc.feature.playback.nowplaying
 
 import androidx.paging.PagingData
+import com.kelsos.mbrc.core.common.catalog.PlaybackCatalog
 import com.kelsos.mbrc.core.common.data.Progress
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
 import com.kelsos.mbrc.core.common.utilities.epoch
@@ -10,7 +11,6 @@ import com.kelsos.mbrc.core.data.nowplaying.NowPlaying
 import com.kelsos.mbrc.core.data.nowplaying.NowPlayingDao
 import com.kelsos.mbrc.core.data.nowplaying.SearchResult
 import com.kelsos.mbrc.core.data.paged
-import com.kelsos.mbrc.core.networking.api.PlaybackApi
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -54,7 +54,7 @@ interface NowPlayingRepository : Repository<NowPlaying> {
 }
 
 class NowPlayingRepositoryImpl(
-  private val playbackApi: PlaybackApi,
+  private val playbackCatalog: PlaybackCatalog,
   private val dao: NowPlayingDao,
   private val dispatchers: AppCoroutineDispatchers
 ) : NowPlayingRepository {
@@ -96,7 +96,7 @@ class NowPlayingRepositoryImpl(
     val added = epoch()
     // Indeterminate until the first page reports a server total.
     syncProgressFlow.value = SyncProgress(current = 0, total = 0)
-    playbackApi
+    playbackCatalog
       .getNowPlayingList { current, total ->
         syncProgressFlow.value = SyncProgress(current, total)
         progress?.invoke(current, total)

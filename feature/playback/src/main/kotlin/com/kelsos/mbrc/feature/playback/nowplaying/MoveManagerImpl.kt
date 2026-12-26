@@ -14,8 +14,8 @@ class MoveManagerImpl : MoveManager {
     val submissionHandler = onMoveSubmit
     if (hasValidMove() && submissionHandler != null) {
       submissionHandler(originalPosition, finalPosition)
-      reset()
     }
+    reset()
   }
 
   override fun move(from: Int, to: Int) {
@@ -33,7 +33,7 @@ class MoveManagerImpl : MoveManager {
   private fun hasValidMove(): Boolean =
     originalPosition >= 0 && finalPosition >= 0 && originalPosition != finalPosition
 
-  private fun reset() {
+  override fun reset() {
     originalPosition = -1
     finalPosition = -1
   }

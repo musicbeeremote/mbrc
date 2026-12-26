@@ -65,6 +65,7 @@ class ConnectLinkViewModelTest {
   private class FakeConnectionState : ConnectionStateFlow {
     val status = MutableStateFlow<ConnectionStatus>(ConnectionStatus.Offline)
     override val connection: StateFlow<ConnectionStatus> = status
+    override val connectionGeneration: Long = 0
     override val isConnected: Boolean
       get() = status.value is ConnectionStatus.Connected
   }

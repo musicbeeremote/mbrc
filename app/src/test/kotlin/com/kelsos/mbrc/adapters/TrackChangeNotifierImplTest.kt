@@ -5,6 +5,7 @@ import com.kelsos.mbrc.core.common.state.AppStatePublisher
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
 import com.kelsos.mbrc.core.common.state.TrackDetails
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
+import com.kelsos.mbrc.core.networking.LegacyPlaybackCatalog
 import com.kelsos.mbrc.core.networking.api.PlaybackApi
 import com.kelsos.mbrc.core.networking.protocol.payloads.NowPlayingDetailsPayload
 import com.kelsos.mbrc.core.platform.state.PlayingTrack
@@ -40,7 +41,7 @@ class TrackChangeNotifierImplTest {
 
   private val notifier = TrackChangeNotifierImpl(
     cache,
-    playbackApi,
+    LegacyPlaybackCatalog(playbackApi),
     appState,
     immediateDispatchers
   )

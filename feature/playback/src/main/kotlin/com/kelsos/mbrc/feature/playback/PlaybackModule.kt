@@ -9,6 +9,7 @@ import com.kelsos.mbrc.feature.playback.nowplaying.NowPlayingViewModel
 import com.kelsos.mbrc.feature.playback.player.PlayerViewModel
 import com.kelsos.mbrc.feature.playback.player.RatingDialogViewModel
 import org.koin.core.module.dsl.bind
+import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
@@ -25,7 +26,7 @@ import org.koin.dsl.module
  *
  * Required dependencies from other modules:
  * - NowPlayingDao from core/data module
- * - PlaybackApi from core/networking module
+ * - PlaybackCatalog from core/common module
  * - AppCoroutineDispatchers from app module
  * - AppStateFlow from app module
  */
@@ -33,8 +34,7 @@ val playbackModule = module {
   // Repository
   singleOf(::NowPlayingRepositoryImpl) { bind<NowPlayingRepository>() }
 
-  // MoveManager is singleton to track moves across recompositions
-  singleOf(::MoveManagerImpl) { bind<MoveManager>() }
+  factoryOf(::MoveManagerImpl) { bind<MoveManager>() }
 
   // ViewModels
   viewModelOf(::PlayerViewModel)

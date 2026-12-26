@@ -1,12 +1,12 @@
 package com.kelsos.mbrc.feature.playback.nowplaying
 
+import com.kelsos.mbrc.core.common.catalog.QueueItem
 import com.kelsos.mbrc.core.common.data.Mapper
 import com.kelsos.mbrc.core.data.nowplaying.NowPlaying
 import com.kelsos.mbrc.core.data.nowplaying.NowPlayingEntity
-import com.kelsos.mbrc.core.networking.dto.NowPlayingDto
 
-object NowPlayingDtoMapper : Mapper<NowPlayingDto, NowPlayingEntity> {
-  override fun map(from: NowPlayingDto): NowPlayingEntity = NowPlayingEntity(
+object QueueItemMapper : Mapper<QueueItem, NowPlayingEntity> {
+  override fun map(from: QueueItem): NowPlayingEntity = NowPlayingEntity(
     from.title,
     from.artist,
     from.path,
@@ -14,7 +14,7 @@ object NowPlayingDtoMapper : Mapper<NowPlayingDto, NowPlayingEntity> {
   )
 }
 
-fun NowPlayingDto.toEntity(): NowPlayingEntity = NowPlayingDtoMapper.map(this)
+fun QueueItem.toEntity(): NowPlayingEntity = QueueItemMapper.map(this)
 
 object NowPlayingEntityMapper : Mapper<NowPlayingEntity, NowPlaying> {
   override fun map(from: NowPlayingEntity): NowPlaying = NowPlaying(

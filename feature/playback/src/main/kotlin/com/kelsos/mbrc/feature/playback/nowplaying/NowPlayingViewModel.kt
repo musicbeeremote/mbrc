@@ -3,17 +3,14 @@ package com.kelsos.mbrc.feature.playback.nowplaying
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import com.kelsos.mbrc.core.common.catalog.FinalIndex
+import com.kelsos.mbrc.core.common.catalog.QueueControls
+import com.kelsos.mbrc.core.common.catalog.QueueEntry
 import com.kelsos.mbrc.core.common.mvvm.BaseViewModel
 import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.ConnectionStateFlow
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
 import com.kelsos.mbrc.core.data.nowplaying.NowPlaying
-import com.kelsos.mbrc.core.networking.protocol.SelfMutationTracker
-import com.kelsos.mbrc.core.networking.protocol.payloads.NowPlayingMoveRequest
-import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
-import com.kelsos.mbrc.core.networking.protocol.usecases.moveTrack
-import com.kelsos.mbrc.core.networking.protocol.usecases.playTrack
-import com.kelsos.mbrc.core.networking.protocol.usecases.removeTrack
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -51,9 +48,8 @@ class NowPlayingActions(
   private val dispatchers: AppCoroutineDispatchers,
   private val repository: NowPlayingRepository,
   private val moveManager: MoveManager,
-  private val userActionUseCase: UserActionUseCase,
+  private val controls: QueueControls,
   private val connectionStateFlow: ConnectionStateFlow,
-  private val selfMutationTracker: SelfMutationTracker,
   private val emit: suspend (uiMessage: NowPlayingUiMessages) -> Unit
 ) : INowPlayingActions {
   override fun reload() {
@@ -88,13 +84,14 @@ class NowPlayingActions(
   }
 
   override fun play(position: Int) {
+    val generation = connectionStateFlow.connectionGeneration
     scope.launch(dispatchers.network) {
-      if (!connectionStateFlow.isConnected) {
+      if (!connectionStateFlow.isCurrent(generation)) {
         emit(NowPlayingUiMessages.NetworkUnavailable)
         return@launch
       }
       try {
-        userActionUseCase.playTrack(position)
+        controls.play(QueueEntry(position))
       } catch (e: IOException) {
         Timber.e(e)
         emit(NowPlayingUiMessages.PlayFailed)
@@ -103,6 +100,7 @@ class NowPlayingActions(
   }
 
   override fun removeTrack(position: Int) {
+    val generation = connectionStateFlow.connectionGeneration
     scope.launch(dispatchers.network) {
       if (!connectionStateFlow.isConnected) {
         emit(NowPlayingUiMessages.NetworkUnavailable)
@@ -110,8 +108,11 @@ class NowPlayingActions(
       }
       try {
         delay(REMOVE_DELAY_MS)
-        selfMutationTracker.mark()
-        userActionUseCase.removeTrack(position)
+        if (!connectionStateFlow.isCurrent(generation)) {
+          emit(NowPlayingUiMessages.NetworkUnavailable)
+          return@launch
+        }
+        controls.remove(QueueEntry(position))
       } catch (e: IOException) {
         Timber.e(e)
         emit(NowPlayingUiMessages.RemoveFailed)
@@ -119,21 +120,26 @@ class NowPlayingActions(
     }
   }
 
+  private var dragGeneration: Long? = null
+
   override fun moveTrack(from: Int, to: Int) {
+    if (dragGeneration == null) dragGeneration = connectionStateFlow.connectionGeneration
     moveManager.move(from, to)
   }
 
   override fun move() {
-    scope.launch(dispatchers.network) {
-      if (!connectionStateFlow.isConnected) {
-        emit(NowPlayingUiMessages.NetworkUnavailable)
-        return@launch
-      }
+    val generation = dragGeneration ?: connectionStateFlow.connectionGeneration
+    dragGeneration = null
+    if (connectionStateFlow.isCurrent(generation)) {
       moveManager.commit()
+    } else {
+      moveManager.reset()
+      scope.launch { emit(NowPlayingUiMessages.NetworkUnavailable) }
     }
   }
 
   override fun search(query: String) {
+    val generation = connectionStateFlow.connectionGeneration
     scope.launch(dispatchers.database) {
       val result = repository.searchTrack(query)
       if (result == null || result.position <= 0) {
@@ -141,14 +147,13 @@ class NowPlayingActions(
         return@launch
       }
 
-      // Check connection before playing
-      if (!connectionStateFlow.isConnected) {
+      if (!connectionStateFlow.isCurrent(generation)) {
         emit(NowPlayingUiMessages.NetworkUnavailable)
         return@launch
       }
 
       try {
-        userActionUseCase.playTrack(result.position)
+        controls.play(QueueEntry(result.position - 1))
         emit(NowPlayingUiMessages.SearchSuccess(result.title))
       } catch (e: IOException) {
         Timber.e(e)
@@ -168,10 +173,9 @@ class NowPlayingViewModel(
   repository: NowPlayingRepository,
   dispatchers: AppCoroutineDispatchers,
   moveManager: MoveManager,
-  userActionUseCase: UserActionUseCase,
+  controls: QueueControls,
   connectionStateFlow: ConnectionStateFlow,
-  appState: AppStateFlow,
-  selfMutationTracker: SelfMutationTracker
+  appState: AppStateFlow
 ) : BaseViewModel<NowPlayingUiMessages>() {
   val tracks: Flow<PagingData<NowPlaying>> = repository.getAll().cachedIn(viewModelScope)
   val playingTrack = appState.playingTrack
@@ -199,20 +203,27 @@ class NowPlayingViewModel(
       dispatchers = dispatchers,
       repository = repository,
       moveManager = moveManager,
-      userActionUseCase = userActionUseCase,
+      controls = controls,
       connectionStateFlow = connectionStateFlow,
-      selfMutationTracker = selfMutationTracker,
       emit = this::emit
     )
 
   init {
     actions.reload(showUserMessage = false)
     moveManager.onMoveCommit { originalPosition, finalPosition ->
+      val generation = connectionStateFlow.connectionGeneration
       viewModelScope.launch(dispatchers.network) {
         try {
-          selfMutationTracker.mark()
-          userActionUseCase.moveTrack(NowPlayingMoveRequest(originalPosition, finalPosition))
-          repository.move(originalPosition + 1, finalPosition + 1)
+          if (!connectionStateFlow.isCurrent(generation)) {
+            emit(NowPlayingUiMessages.NetworkUnavailable)
+            return@launch
+          }
+          val entry = QueueEntry(originalPosition)
+          val destination = FinalIndex(finalPosition)
+          controls.move(entry, destination)
+          if (connectionStateFlow.isCurrent(generation)) {
+            repository.move(entry.position, destination.position)
+          }
         } catch (e: IOException) {
           Timber.e(e)
           emit(NowPlayingUiMessages.MoveFailed)
@@ -221,3 +232,6 @@ class NowPlayingViewModel(
     }
   }
 }
+
+internal fun ConnectionStateFlow.isCurrent(generation: Long): Boolean =
+  isConnected && connectionGeneration == generation

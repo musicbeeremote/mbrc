@@ -150,4 +150,18 @@ class MoveManagerImplTest : KoinTest {
     verify(exactly = 0) { onMoveSubmit(any(), any()) }
     verify { secondCallback(0, 5) }
   }
+
+  @Test
+  fun dragBackToOriginClearsTheNextDragSource() {
+    moveManager.onMoveCommit(onMoveSubmit)
+    moveManager.move(1, 3)
+    moveManager.move(3, 1)
+    moveManager.commit()
+
+    moveManager.move(5, 2)
+    moveManager.commit()
+
+    verify(exactly = 1) { onMoveSubmit(5, 2) }
+    verify(exactly = 0) { onMoveSubmit(1, any()) }
+  }
 }

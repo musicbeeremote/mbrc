@@ -11,6 +11,7 @@ import com.kelsos.mbrc.core.common.state.AppState
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
 import com.kelsos.mbrc.core.common.test.testDispatcher
 import com.kelsos.mbrc.core.common.test.testDispatchers
+import com.kelsos.mbrc.core.networking.LegacyPlaybackCatalog
 import com.kelsos.mbrc.core.networking.api.PlaybackApi
 import com.kelsos.mbrc.core.networking.protocol.payloads.CoverPayload
 import io.mockk.coEvery
@@ -39,7 +40,8 @@ class CoverHandlerImplTest {
 
   private val state = AppState()
 
-  private fun handler() = CoverHandlerImpl(app, state, playbackApi, testDispatchers)
+  private fun handler() =
+    CoverHandlerImpl(app, state, LegacyPlaybackCatalog(playbackApi), testDispatchers)
 
   private fun encodedCover(
     width: Int = 2,
