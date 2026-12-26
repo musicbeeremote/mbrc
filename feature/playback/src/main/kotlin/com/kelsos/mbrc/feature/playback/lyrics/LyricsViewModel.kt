@@ -2,6 +2,8 @@ package com.kelsos.mbrc.feature.playback.lyrics
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kelsos.mbrc.core.common.playback.PlaybackCommand
+import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.settings.ArtistDisplaySettings
 import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.PlayerState
@@ -9,10 +11,6 @@ import com.kelsos.mbrc.core.common.state.PlayingPosition
 import com.kelsos.mbrc.core.common.state.TrackDetails
 import com.kelsos.mbrc.core.common.state.TrackInfo
 import com.kelsos.mbrc.core.common.state.displayArtistFlow
-import com.kelsos.mbrc.core.networking.protocol.base.Protocol
-import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
-import com.kelsos.mbrc.core.networking.protocol.usecases.performUserAction
-import com.kelsos.mbrc.core.networking.protocol.usecases.playPause
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +20,7 @@ import kotlinx.coroutines.launch
 
 class LyricsViewModel(
   appState: AppStateFlow,
-  private val userActionUseCase: UserActionUseCase,
+  private val controls: PlaybackControls,
   artistDisplaySettings: ArtistDisplaySettings
 ) : ViewModel() {
   val lyrics: Flow<List<String>> = appState.lyrics
@@ -42,13 +40,13 @@ class LyricsViewModel(
 
   fun playPause() {
     viewModelScope.launch {
-      userActionUseCase.playPause()
+      controls.send(PlaybackCommand.PlayPause)
     }
   }
 
   fun seek(position: Int) {
     viewModelScope.launch {
-      userActionUseCase.performUserAction(Protocol.NowPlayingPosition, position)
+      controls.seek(position.toLong())
     }
   }
 }

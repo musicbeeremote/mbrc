@@ -4,6 +4,8 @@ import androidx.compose.runtime.Stable
 import androidx.lifecycle.viewModelScope
 import com.kelsos.mbrc.core.common.mvvm.BaseViewModel
 import com.kelsos.mbrc.core.common.mvvm.UiMessageBase
+import com.kelsos.mbrc.core.common.playback.PlaybackCommand
+import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.settings.ArtistDisplaySettings
 import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
@@ -13,11 +15,6 @@ import com.kelsos.mbrc.core.common.state.PlayingPosition
 import com.kelsos.mbrc.core.common.state.TrackInfo
 import com.kelsos.mbrc.core.common.state.displayArtist
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
-import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
-import com.kelsos.mbrc.core.networking.protocol.usecases.next
-import com.kelsos.mbrc.core.networking.protocol.usecases.playPause
-import com.kelsos.mbrc.core.networking.protocol.usecases.previous
-import com.kelsos.mbrc.core.networking.protocol.usecases.stop
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -35,7 +32,7 @@ sealed interface MiniControlUiMessages : UiMessageBase {
 
 class MiniControlViewModel(
   appState: AppStateFlow,
-  private val userActionUseCase: UserActionUseCase,
+  private val controls: PlaybackControls,
   private val connectionStateFlow: ConnectionStateFlow,
   private val dispatchers: AppCoroutineDispatchers,
   artistDisplaySettings: ArtistDisplaySettings
@@ -69,10 +66,10 @@ class MiniControlViewModel(
       }
       try {
         when (action) {
-          MiniControlAction.PlayNext -> userActionUseCase.next()
-          MiniControlAction.PlayPause -> userActionUseCase.playPause()
-          MiniControlAction.PlayPrevious -> userActionUseCase.previous()
-          MiniControlAction.Stop -> userActionUseCase.stop()
+          MiniControlAction.PlayNext -> controls.send(PlaybackCommand.Next)
+          MiniControlAction.PlayPause -> controls.send(PlaybackCommand.PlayPause)
+          MiniControlAction.PlayPrevious -> controls.send(PlaybackCommand.Previous)
+          MiniControlAction.Stop -> controls.send(PlaybackCommand.Stop)
         }
       } catch (e: IOException) {
         Timber.e(e)

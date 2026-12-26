@@ -3,12 +3,14 @@ package com.kelsos.mbrc.feature.playback.player
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.LfmRating
 import com.kelsos.mbrc.core.common.state.StarRating
 import com.kelsos.mbrc.core.common.state.TrackRating
 import com.kelsos.mbrc.core.common.test.testDispatcher
 import com.kelsos.mbrc.core.common.test.testDispatcherModule
+import com.kelsos.mbrc.core.networking.LegacyPlaybackControls
 import com.kelsos.mbrc.core.networking.protocol.base.Protocol
 import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
 import com.kelsos.mbrc.feature.settings.domain.SettingsManager
@@ -44,6 +46,7 @@ class RatingDialogViewModelTest : KoinTest {
       }
     }
     single<UserActionUseCase> { mockk(relaxed = true) }
+    single<PlaybackControls> { LegacyPlaybackControls { get() } }
     single<SettingsManager> {
       mockk(relaxed = true) {
         every { halfStarRatingFlow } returns this@RatingDialogViewModelTest.halfStarRatingFlow
@@ -211,7 +214,11 @@ class RatingDialogViewModelTest : KoinTest {
     }
 
     // Create ViewModel - this triggers init block
-    RatingDialogViewModel(mockUserActionUseCase, mockAppState, mockSettingsManager)
+    RatingDialogViewModel(
+      LegacyPlaybackControls { mockUserActionUseCase },
+      mockAppState,
+      mockSettingsManager
+    )
     advanceUntilIdle()
 
     // Verify that init requested the current rating
@@ -220,6 +227,21 @@ class RatingDialogViewModelTest : KoinTest {
         match {
           it.protocol == Protocol.NowPlayingRating && it.data == true
         }
+      )
+    }
+  }
+
+  @Test
+  fun `invalid selections cannot clear or overwrite a rating`() = runTest(testDispatcher) {
+    viewModel.changeRating(3f)
+    for (invalid in listOf(-0.5f, 0.25f, 5.5f, Float.NaN)) {
+      viewModel.changeRating(invalid)
+    }
+    advanceUntilIdle()
+    viewModel.rating.test { assertThat(awaitItem()).isEqualTo(3f) }
+    coVerify(exactly = 1) {
+      userActionUseCase.perform(
+        match { it.protocol == Protocol.NowPlayingRating && it.data != true }
       )
     }
   }

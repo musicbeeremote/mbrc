@@ -3,6 +3,7 @@ package com.kelsos.mbrc.feature.playback.player
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
 import com.kelsos.mbrc.core.common.settings.ChangeLogChecker
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
@@ -18,6 +19,7 @@ import com.kelsos.mbrc.core.common.state.TrackDetails
 import com.kelsos.mbrc.core.common.state.TrackRating
 import com.kelsos.mbrc.core.common.test.testDispatcher
 import com.kelsos.mbrc.core.common.test.testDispatcherModule
+import com.kelsos.mbrc.core.networking.LegacyPlaybackControls
 import com.kelsos.mbrc.core.networking.protocol.base.Protocol
 import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
 import com.kelsos.mbrc.feature.settings.domain.SettingsManager
@@ -65,6 +67,7 @@ class PlayerViewModelTest : KoinTest {
     }
     single<VolumeModifyUseCase> { mockk(relaxed = true) }
     single<UserActionUseCase> { mockk(relaxed = true) }
+    single<PlaybackControls> { LegacyPlaybackControls { get() } }
     single<ChangeLogChecker> { mockk(relaxed = true) }
     single<SettingsManager> {
       mockk(relaxed = true) {
