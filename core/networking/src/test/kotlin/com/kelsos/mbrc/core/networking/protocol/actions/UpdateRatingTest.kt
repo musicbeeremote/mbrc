@@ -2,6 +2,7 @@ package com.kelsos.mbrc.core.networking.protocol.actions
 
 import com.google.common.truth.Truth.assertThat
 import com.kelsos.mbrc.core.common.state.LfmRating
+import com.kelsos.mbrc.core.common.state.StarRating
 import com.kelsos.mbrc.core.common.state.TrackRating
 import com.kelsos.mbrc.core.networking.protocol.base.Protocol
 import com.kelsos.mbrc.core.networking.protocol.base.ProtocolMessage
@@ -44,7 +45,7 @@ class UpdateRatingTest {
     // Then
     val slot = slot<TrackRating>()
     verify { stateHandler.updateTrackRating(capture(slot)) }
-    assertThat(slot.captured.rating).isNull()
+    assertThat(slot.captured.stars).isEqualTo(StarRating.Unrated)
   }
 
   @Test
@@ -58,7 +59,7 @@ class UpdateRatingTest {
     // Then
     val slot = slot<TrackRating>()
     verify { stateHandler.updateTrackRating(capture(slot)) }
-    assertThat(slot.captured.rating).isNull()
+    assertThat(slot.captured.stars).isNull()
   }
 
   @Test
@@ -164,7 +165,7 @@ class UpdateRatingTest {
   @Test
   fun `execute should preserve existing lfmRating when updating rating`() = runTest {
     // Given - previous state has Loved lfmRating
-    trackRatingFlow.value = TrackRating(lfmRating = LfmRating.Loved, rating = 2f)
+    trackRatingFlow.value = TrackRating(lfmRating = LfmRating.Loved, stars = StarRating.Stars(2f))
     val message = createMessage("4.5")
 
     // When
@@ -202,6 +203,6 @@ class UpdateRatingTest {
     // Then
     val slot = slot<TrackRating>()
     verify { stateHandler.updateTrackRating(capture(slot)) }
-    assertThat(slot.captured.rating).isNull()
+    assertThat(slot.captured.stars).isNull()
   }
 }

@@ -12,6 +12,7 @@ import com.kelsos.mbrc.core.common.state.PlayerStatusModel
 import com.kelsos.mbrc.core.common.state.PlayingPosition
 import com.kelsos.mbrc.core.common.state.Repeat
 import com.kelsos.mbrc.core.common.state.ShuffleMode
+import com.kelsos.mbrc.core.common.state.StarRating
 import com.kelsos.mbrc.core.common.state.TrackDetails
 import com.kelsos.mbrc.core.common.state.TrackRating
 import com.kelsos.mbrc.core.common.test.testDispatcher
@@ -560,7 +561,7 @@ class PlayerViewModelTest : KoinTest {
     viewModel.trackRating.test {
       awaitItem() // initial
 
-      trackRatingFlow.emit(TrackRating(rating = 4.5f, lfmRating = LfmRating.Loved))
+      trackRatingFlow.emit(TrackRating(stars = StarRating.Stars(4.5f), lfmRating = LfmRating.Loved))
 
       val item = awaitItem()
       assertThat(item.rating).isEqualTo(4.5f)

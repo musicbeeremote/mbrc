@@ -2,6 +2,7 @@ package com.kelsos.mbrc.core.networking.protocol.actions
 
 import com.google.common.truth.Truth.assertThat
 import com.kelsos.mbrc.core.common.state.LfmRating
+import com.kelsos.mbrc.core.common.state.StarRating
 import com.kelsos.mbrc.core.common.state.TrackRating
 import com.kelsos.mbrc.core.networking.protocol.base.Protocol
 import com.kelsos.mbrc.core.networking.protocol.base.ProtocolMessage
@@ -124,7 +125,7 @@ class UpdateLfmRatingTest {
   @Test
   fun `execute should preserve existing star rating when updating lfmRating`() = runTest {
     // Given - previous state has a star rating
-    trackRatingFlow.value = TrackRating(lfmRating = LfmRating.Normal, rating = 4.5f)
+    trackRatingFlow.value = TrackRating(stars = StarRating.Stars(4.5f))
     val message = createMessage("Love")
 
     // When
@@ -140,7 +141,7 @@ class UpdateLfmRatingTest {
   @Test
   fun `execute should preserve bomb rating when updating lfmRating`() = runTest {
     // Given - previous state has a bomb rating
-    trackRatingFlow.value = TrackRating(lfmRating = LfmRating.Normal, rating = 0f)
+    trackRatingFlow.value = TrackRating(stars = StarRating.Bomb)
     val message = createMessage("Ban")
 
     // When
@@ -157,7 +158,7 @@ class UpdateLfmRatingTest {
   @Test
   fun `execute should change from Loved to Normal`() = runTest {
     // Given - previous state has Loved
-    trackRatingFlow.value = TrackRating(lfmRating = LfmRating.Loved, rating = 5f)
+    trackRatingFlow.value = TrackRating(lfmRating = LfmRating.Loved, stars = StarRating.Stars(5f))
     val message = createMessage("Normal")
 
     // When

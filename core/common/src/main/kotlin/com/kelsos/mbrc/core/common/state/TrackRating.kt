@@ -2,22 +2,47 @@ package com.kelsos.mbrc.core.common.state
 
 import androidx.compose.runtime.Stable
 
-/**
- * Represents the rating state for a track.
- *
- * @param lfmRating Last.fm rating (loved/banned/normal)
- * @param rating Star rating where:
- *   - `null` = unrated (no rating set)
- *   - `0f` = bomb rating (actively dislike)
- *   - `0.5f - 5.0f` = star rating (half-star increments)
- */
 @Stable
-data class TrackRating(val lfmRating: LfmRating = LfmRating.Normal, val rating: Float? = null) {
+sealed interface StarRating {
+  data object Unrated : StarRating
+  data object Bomb : StarRating
+
+  data class Stars(val value: Float) : StarRating {
+    init {
+      require(isValid(value))
+    }
+
+    companion object {
+      private const val HALF_STEP = 0.5f
+      private const val MAX_STARS = 5f
+
+      internal fun isValid(value: Float): Boolean =
+        value in HALF_STEP..MAX_STARS && value % HALF_STEP == 0f
+    }
+  }
+
+  companion object {
+    fun fromNumber(value: Float): StarRating? = when {
+      value == 0f -> Bomb
+      Stars.isValid(value) -> Stars(value)
+      else -> null
+    }
+  }
+}
+
+/** A missing star rating is unavailable until the player reports a value or an explicit clear. */
+@Stable
+data class TrackRating(val lfmRating: LfmRating = LfmRating.Normal, val stars: StarRating? = null) {
+  val rating: Float?
+    get() = when (stars) {
+      StarRating.Bomb -> 0f
+      is StarRating.Stars -> stars.value
+      StarRating.Unrated, null -> null
+    }
+
   fun isFavorite(): Boolean = lfmRating == LfmRating.Loved
 
-  /** Returns true if this track has a bomb rating (0). */
-  fun isBomb(): Boolean = rating == 0f
+  fun isBomb(): Boolean = stars == StarRating.Bomb
 
-  /** Returns true if this track is unrated (null rating). */
-  fun isUnrated(): Boolean = rating == null
+  fun isUnrated(): Boolean = stars == StarRating.Unrated
 }
