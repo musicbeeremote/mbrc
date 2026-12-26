@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.LfmRating
+import com.kelsos.mbrc.core.common.state.StarRating
 import com.kelsos.mbrc.core.common.state.TrackRating
 import com.kelsos.mbrc.core.common.test.testDispatcher
 import com.kelsos.mbrc.core.common.test.testDispatcherModule
@@ -78,10 +79,10 @@ class RatingDialogViewModelTest : KoinTest {
     viewModel.rating.test {
       assertThat(awaitItem()).isNull()
 
-      trackRatingFlow.emit(TrackRating(rating = 3.5f))
+      trackRatingFlow.emit(TrackRating(stars = StarRating.Stars(3.5f)))
       assertThat(awaitItem()).isEqualTo(3.5f)
 
-      trackRatingFlow.emit(TrackRating(rating = 5.0f))
+      trackRatingFlow.emit(TrackRating(stars = StarRating.Stars(5.0f)))
       assertThat(awaitItem()).isEqualTo(5.0f)
     }
   }
@@ -91,7 +92,7 @@ class RatingDialogViewModelTest : KoinTest {
     viewModel.rating.test {
       assertThat(awaitItem()).isNull()
 
-      trackRatingFlow.emit(TrackRating(rating = 0f))
+      trackRatingFlow.emit(TrackRating(stars = StarRating.Bomb))
       assertThat(awaitItem()).isEqualTo(0f)
     }
   }
@@ -169,15 +170,15 @@ class RatingDialogViewModelTest : KoinTest {
       assertThat(awaitItem()).isNull()
 
       // Emit same rating multiple times - should only receive once
-      trackRatingFlow.emit(TrackRating(rating = 3.0f))
+      trackRatingFlow.emit(TrackRating(stars = StarRating.Stars(3.0f)))
       assertThat(awaitItem()).isEqualTo(3.0f)
 
       // Same rating value should not emit again
-      trackRatingFlow.emit(TrackRating(rating = 3.0f, lfmRating = LfmRating.Loved))
+      trackRatingFlow.emit(TrackRating(stars = StarRating.Stars(3.0f), lfmRating = LfmRating.Loved))
       expectNoEvents()
 
       // Different rating should emit
-      trackRatingFlow.emit(TrackRating(rating = 4.0f))
+      trackRatingFlow.emit(TrackRating(stars = StarRating.Stars(4.0f)))
       assertThat(awaitItem()).isEqualTo(4.0f)
     }
   }

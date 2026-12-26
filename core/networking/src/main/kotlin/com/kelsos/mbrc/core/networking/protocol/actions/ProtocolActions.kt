@@ -7,6 +7,7 @@ import com.kelsos.mbrc.core.common.state.PlayerStatusModel
 import com.kelsos.mbrc.core.common.state.PlayingPosition
 import com.kelsos.mbrc.core.common.state.Repeat
 import com.kelsos.mbrc.core.common.state.ShuffleMode
+import com.kelsos.mbrc.core.common.state.StarRating
 import com.kelsos.mbrc.core.common.state.TrackDetails
 import com.kelsos.mbrc.core.common.state.TrackRating
 import com.kelsos.mbrc.core.common.state.toBasicTrackInfo
@@ -159,15 +160,14 @@ class UpdatePluginVersionCommand(private val pluginVersionHandler: PluginVersion
 
 class UpdateRating(private val stateHandler: PlayerStateHandler) : ProtocolAction {
   override suspend fun execute(message: ProtocolMessage) {
-    val dataString = message.data.toString()
-    // Empty string means unrated (null), otherwise parse as float
-    // 0 = bomb rating, 0.5-5.0 = star rating
-    val rating: Float? = when {
-      dataString.isEmpty() || dataString == "null" -> null
-      else -> dataString.toFloatOrNull()
+    val value = message.data.toString()
+    val stars = if (value.isEmpty()) {
+      StarRating.Unrated
+    } else {
+      value.toFloatOrNull()?.let(StarRating::fromNumber)
     }
     val previousState = stateHandler.playingTrackRating.firstOrNull() ?: TrackRating()
-    stateHandler.updateTrackRating(previousState.copy(rating = rating))
+    stateHandler.updateTrackRating(previousState.copy(stars = stars))
   }
 }
 
