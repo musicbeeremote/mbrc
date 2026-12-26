@@ -5,6 +5,7 @@ package com.kelsos.mbrc.feature.library.albums
 import androidx.paging.testing.asSnapshot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.catalog.LibraryCatalog
 import com.kelsos.mbrc.core.common.data.Progress
 import com.kelsos.mbrc.core.common.settings.AlbumSortField
 import com.kelsos.mbrc.core.common.settings.SortOrder
@@ -20,6 +21,7 @@ import com.kelsos.mbrc.core.data.library.genre.GenreEntity
 import com.kelsos.mbrc.core.data.library.track.TrackDao
 import com.kelsos.mbrc.core.data.library.track.TrackEntity
 import com.kelsos.mbrc.core.data.test.testDatabaseModule
+import com.kelsos.mbrc.core.networking.LegacyLibraryCatalog
 import com.kelsos.mbrc.core.networking.api.LibraryApi
 import com.kelsos.mbrc.core.networking.dto.AlbumDto
 import io.mockk.every
@@ -46,6 +48,7 @@ import org.koin.test.inject
 class AlbumRepositoryTest : KoinTest {
   private val testModule =
     module {
+      single<LibraryCatalog> { LegacyLibraryCatalog(get()) }
       single<LibraryApi> { mockk() }
       singleOf(::AlbumRepositoryImpl) {
         bind<AlbumRepository>()

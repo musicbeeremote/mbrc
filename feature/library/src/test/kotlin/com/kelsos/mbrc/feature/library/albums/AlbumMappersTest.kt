@@ -1,45 +1,45 @@
 package com.kelsos.mbrc.feature.library.albums
 
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.catalog.CatalogAlbum
 import com.kelsos.mbrc.core.data.library.album.AlbumEntity
-import com.kelsos.mbrc.core.networking.dto.AlbumDto
 import org.junit.Test
 
 class AlbumMappersTest {
 
-  // region AlbumDto to AlbumEntity mapping
+  // region CatalogAlbum to AlbumEntity mapping
 
   @Test
   fun `toEntity should map artist from dto`() {
-    val dto = AlbumDto(artist = "Pink Floyd", album = "The Wall")
+    val dto = CatalogAlbum(artist = "Pink Floyd", album = "The Wall")
     val entity = dto.toEntity()
     assertThat(entity.artist).isEqualTo("Pink Floyd")
   }
 
   @Test
   fun `toEntity should map album from dto`() {
-    val dto = AlbumDto(artist = "Pink Floyd", album = "The Wall")
+    val dto = CatalogAlbum(artist = "Pink Floyd", album = "The Wall")
     val entity = dto.toEntity()
     assertThat(entity.album).isEqualTo("The Wall")
   }
 
   @Test
   fun `toEntity should handle empty artist`() {
-    val dto = AlbumDto(artist = "", album = "Album")
+    val dto = CatalogAlbum(artist = "", album = "Album")
     val entity = dto.toEntity()
     assertThat(entity.artist).isEmpty()
   }
 
   @Test
   fun `toEntity should handle empty album`() {
-    val dto = AlbumDto(artist = "Artist", album = "")
+    val dto = CatalogAlbum(artist = "Artist", album = "")
     val entity = dto.toEntity()
     assertThat(entity.album).isEmpty()
   }
 
   @Test
   fun `toEntity should handle special characters`() {
-    val dto = AlbumDto(artist = "AC/DC", album = "Back in Black (Remastered)")
+    val dto = CatalogAlbum(artist = "AC/DC", album = "Back in Black (Remastered)")
     val entity = dto.toEntity()
     assertThat(entity.artist).isEqualTo("AC/DC")
     assertThat(entity.album).isEqualTo("Back in Black (Remastered)")
@@ -47,7 +47,7 @@ class AlbumMappersTest {
 
   @Test
   fun `toEntity should handle unicode characters`() {
-    val dto = AlbumDto(artist = "Sigur Rós", album = "( )")
+    val dto = CatalogAlbum(artist = "Sigur Rós", album = "( )")
     val entity = dto.toEntity()
     assertThat(entity.artist).isEqualTo("Sigur Rós")
     assertThat(entity.album).isEqualTo("( )")
@@ -55,28 +55,28 @@ class AlbumMappersTest {
 
   @Test
   fun `toEntity should set cover to null by default`() {
-    val dto = AlbumDto(artist = "Test", album = "Test Album")
+    val dto = CatalogAlbum(artist = "Test", album = "Test Album")
     val entity = dto.toEntity()
     assertThat(entity.cover).isNull()
   }
 
   @Test
   fun `toEntity should set default id to 0`() {
-    val dto = AlbumDto(artist = "Test", album = "Test")
+    val dto = CatalogAlbum(artist = "Test", album = "Test")
     val entity = dto.toEntity()
     assertThat(entity.id).isEqualTo(0)
   }
 
   @Test
   fun `toEntity should set default dateAdded to 0`() {
-    val dto = AlbumDto(artist = "Test", album = "Test")
+    val dto = CatalogAlbum(artist = "Test", album = "Test")
     val entity = dto.toEntity()
     assertThat(entity.dateAdded).isEqualTo(0)
   }
 
   @Test
   fun `toEntity should not preserve count from dto`() {
-    val dto = AlbumDto(artist = "Test", album = "Test", count = 15)
+    val dto = CatalogAlbum(artist = "Test", album = "Test", count = 15)
     val entity = dto.toEntity()
     assertThat(entity.artist).isEqualTo("Test")
     assertThat(entity.album).isEqualTo("Test")
@@ -143,9 +143,9 @@ class AlbumMappersTest {
   // region Object mapper tests
 
   @Test
-  fun `AlbumDtoMapper map should work correctly`() {
-    val dto = AlbumDto(artist = "Metallica", album = "Master of Puppets")
-    val entity = AlbumDtoMapper.map(dto)
+  fun `CatalogAlbumMapper map should work correctly`() {
+    val dto = CatalogAlbum(artist = "Metallica", album = "Master of Puppets")
+    val entity = CatalogAlbumMapper.map(dto)
     assertThat(entity.artist).isEqualTo("Metallica")
     assertThat(entity.album).isEqualTo("Master of Puppets")
   }

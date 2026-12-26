@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import com.kelsos.mbrc.core.common.test.testDispatcher
 import com.kelsos.mbrc.core.common.test.testDispatchers
+import com.kelsos.mbrc.core.networking.LegacyOutputs
 import com.kelsos.mbrc.core.networking.api.OutputApi
 import com.kelsos.mbrc.core.networking.dto.OutputResponse
 import com.kelsos.mbrc.feature.misc.R
@@ -28,7 +29,7 @@ class OutputSelectionBottomSheetTest {
     val message = context.getString(R.string.output_selection__no_devices)
     val api = mockk<OutputApi>()
     coEvery { api.getOutputs() } returns OutputResponse()
-    val viewModel = OutputSelectionViewModel(api, testDispatchers)
+    val viewModel = OutputSelectionViewModel(LegacyOutputs(api), testDispatchers)
 
     compose.setContent { OutputSelectionBottomSheet(onDismiss = {}, viewModel = viewModel) }
 

@@ -1,6 +1,7 @@
 package com.kelsos.mbrc.feature.library.artists
 
 import androidx.paging.PagingData
+import com.kelsos.mbrc.core.common.catalog.LibraryCatalog
 import com.kelsos.mbrc.core.common.data.Progress
 import com.kelsos.mbrc.core.common.settings.SortOrder
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
@@ -12,14 +13,13 @@ import com.kelsos.mbrc.core.data.library.artist.ArtistDao
 import com.kelsos.mbrc.core.data.library.artist.ArtistRepository
 import com.kelsos.mbrc.core.data.library.indexSections
 import com.kelsos.mbrc.core.data.paged
-import com.kelsos.mbrc.core.networking.api.LibraryApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.withContext
 
 class ArtistRepositoryImpl(
   private val dao: ArtistDao,
-  private val libraryApi: LibraryApi,
+  private val libraryCatalog: LibraryCatalog,
   private val dispatchers: AppCoroutineDispatchers
 ) : ArtistRepository {
   override fun sections(albumArtists: Boolean, order: SortOrder): Flow<SectionIndex> {
@@ -63,7 +63,7 @@ class ArtistRepositoryImpl(
   override suspend fun getRemote(progress: Progress?) {
     withContext(dispatchers.network) {
       val added = withContext(dispatchers.database) { dao.nextRefreshMarker(epoch()) }
-      val allPages = libraryApi.getArtists(progress)
+      val allPages = libraryCatalog.getArtists(progress)
 
       allPages
         .onCompletion { cause ->

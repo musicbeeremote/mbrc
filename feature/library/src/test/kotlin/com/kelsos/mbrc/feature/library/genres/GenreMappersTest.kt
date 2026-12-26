@@ -1,38 +1,38 @@
 package com.kelsos.mbrc.feature.library.genres
 
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.catalog.CatalogGenre
 import com.kelsos.mbrc.core.data.library.genre.GenreEntity
-import com.kelsos.mbrc.core.networking.dto.GenreDto
 import org.junit.Test
 
 class GenreMappersTest {
 
-  // region GenreDto to GenreEntity mapping
+  // region CatalogGenre to GenreEntity mapping
 
   @Test
   fun `toEntity should map genre name from dto`() {
-    val dto = GenreDto(genre = "Progressive Rock")
+    val dto = CatalogGenre(genre = "Progressive Rock")
     val entity = dto.toEntity()
     assertThat(entity.genre).isEqualTo("Progressive Rock")
   }
 
   @Test
   fun `toEntity should handle empty genre name`() {
-    val dto = GenreDto(genre = "")
+    val dto = CatalogGenre(genre = "")
     val entity = dto.toEntity()
     assertThat(entity.genre).isEmpty()
   }
 
   @Test
   fun `toEntity should handle special characters`() {
-    val dto = GenreDto(genre = "Rock & Roll")
+    val dto = CatalogGenre(genre = "Rock & Roll")
     val entity = dto.toEntity()
     assertThat(entity.genre).isEqualTo("Rock & Roll")
   }
 
   @Test
   fun `toEntity should handle unicode characters`() {
-    val dto = GenreDto(genre = "Música")
+    val dto = CatalogGenre(genre = "Música")
     val entity = dto.toEntity()
     assertThat(entity.genre).isEqualTo("Música")
   }
@@ -40,21 +40,21 @@ class GenreMappersTest {
   @Test
   fun `toEntity should handle long genre names`() {
     val longName = "G".repeat(200)
-    val dto = GenreDto(genre = longName)
+    val dto = CatalogGenre(genre = longName)
     val entity = dto.toEntity()
     assertThat(entity.genre).isEqualTo(longName)
   }
 
   @Test
   fun `toEntity should handle genre with slashes`() {
-    val dto = GenreDto(genre = "Pop/Rock")
+    val dto = CatalogGenre(genre = "Pop/Rock")
     val entity = dto.toEntity()
     assertThat(entity.genre).isEqualTo("Pop/Rock")
   }
 
   @Test
   fun `toEntity should not preserve count from dto`() {
-    val dto = GenreDto(genre = "Jazz", count = 150)
+    val dto = CatalogGenre(genre = "Jazz", count = 150)
     val entity = dto.toEntity()
     // Entity does not have count field
     assertThat(entity.genre).isEqualTo("Jazz")
@@ -62,14 +62,14 @@ class GenreMappersTest {
 
   @Test
   fun `toEntity should set default id to 0`() {
-    val dto = GenreDto(genre = "Test")
+    val dto = CatalogGenre(genre = "Test")
     val entity = dto.toEntity()
     assertThat(entity.id).isEqualTo(0)
   }
 
   @Test
   fun `toEntity should set default dateAdded to 0`() {
-    val dto = GenreDto(genre = "Test")
+    val dto = CatalogGenre(genre = "Test")
     val entity = dto.toEntity()
     assertThat(entity.dateAdded).isEqualTo(0)
   }
@@ -120,9 +120,9 @@ class GenreMappersTest {
   // region Object mapper tests
 
   @Test
-  fun `GenreDtoMapper map should work correctly`() {
-    val dto = GenreDto(genre = "Heavy Metal")
-    val entity = GenreDtoMapper.map(dto)
+  fun `CatalogGenreMapper map should work correctly`() {
+    val dto = CatalogGenre(genre = "Heavy Metal")
+    val entity = CatalogGenreMapper.map(dto)
     assertThat(entity.genre).isEqualTo("Heavy Metal")
   }
 

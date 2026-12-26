@@ -1,6 +1,7 @@
 package com.kelsos.mbrc.feature.content.playlists
 
 import androidx.paging.PagingData
+import com.kelsos.mbrc.core.common.catalog.ContentCatalog
 import com.kelsos.mbrc.core.common.data.Progress
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
 import com.kelsos.mbrc.core.common.utilities.epoch
@@ -9,7 +10,6 @@ import com.kelsos.mbrc.core.data.playlist.Playlist
 import com.kelsos.mbrc.core.data.playlist.PlaylistBrowserItem
 import com.kelsos.mbrc.core.data.playlist.PlaylistDao
 import com.kelsos.mbrc.core.data.playlist.PlaylistRepository
-import com.kelsos.mbrc.core.networking.api.ContentApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.sync.Mutex
@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 
 class PlaylistRepositoryImpl(
   private val dao: PlaylistDao,
-  private val contentApi: ContentApi,
+  private val contentCatalog: ContentCatalog,
   private val dispatchers: AppCoroutineDispatchers
 ) : PlaylistRepository {
   private val refreshMutex = Mutex()
@@ -39,7 +39,7 @@ class PlaylistRepositoryImpl(
   private suspend fun fetchAndPrune(progress: Progress?) {
     withContext(dispatchers.network) {
       val added = withContext(dispatchers.database) { dao.nextRefreshMarker(epoch()) }
-      val allPages = contentApi.getPlaylists(progress)
+      val allPages = contentCatalog.getPlaylists(progress)
       allPages
         .onCompletion { cause ->
           if (cause == null) {

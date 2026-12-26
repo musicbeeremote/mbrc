@@ -22,7 +22,6 @@ android {
 dependencies {
   implementation(project(":core:common"))
   implementation(project(":core:ui"))
-  implementation(project(":core:networking"))
 
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.bundles.androidx.compose)
@@ -36,6 +35,7 @@ dependencies {
   implementation(libs.squareup.okio)
   ksp(libs.squareup.moshi.codegen)
 
+  testImplementation(project(":core:networking"))
   testImplementation(testFixtures(project(":core:common")))
   testImplementation(libs.bundles.unit.test)
   testImplementation(libs.androidx.test.runner)

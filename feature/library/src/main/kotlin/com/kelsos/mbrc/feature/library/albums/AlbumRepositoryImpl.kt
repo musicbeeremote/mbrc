@@ -1,6 +1,7 @@
 package com.kelsos.mbrc.feature.library.albums
 
 import androidx.paging.PagingData
+import com.kelsos.mbrc.core.common.catalog.LibraryCatalog
 import com.kelsos.mbrc.core.common.data.Progress
 import com.kelsos.mbrc.core.common.settings.AlbumSortField
 import com.kelsos.mbrc.core.common.settings.SortOrder
@@ -15,14 +16,13 @@ import com.kelsos.mbrc.core.data.library.album.AlbumRepository
 import com.kelsos.mbrc.core.data.library.album.CachedAlbumCover
 import com.kelsos.mbrc.core.data.library.indexSections
 import com.kelsos.mbrc.core.data.paged
-import com.kelsos.mbrc.core.networking.api.LibraryApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.withContext
 
 class AlbumRepositoryImpl(
   private val dao: AlbumDao,
-  private val libraryApi: LibraryApi,
+  private val libraryCatalog: LibraryCatalog,
   private val dispatchers: AppCoroutineDispatchers
 ) : AlbumRepository {
   override fun sections(field: AlbumSortField, order: SortOrder): Flow<SectionIndex> {
@@ -96,7 +96,7 @@ class AlbumRepositoryImpl(
         dao.all().associate { entry ->
           Pair(entry.album, entry.artist) to CachedAlbumCover(entry.id, entry.cover)
         }
-      val allPages = libraryApi.getAlbums(progress)
+      val allPages = libraryCatalog.getAlbums(progress)
 
       allPages
         .onCompletion { cause ->

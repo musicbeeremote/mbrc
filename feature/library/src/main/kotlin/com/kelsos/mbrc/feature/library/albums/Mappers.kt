@@ -1,12 +1,12 @@
 package com.kelsos.mbrc.feature.library.albums
 
+import com.kelsos.mbrc.core.common.catalog.CatalogAlbum
 import com.kelsos.mbrc.core.common.data.Mapper
 import com.kelsos.mbrc.core.data.library.album.Album
 import com.kelsos.mbrc.core.data.library.album.AlbumEntity
-import com.kelsos.mbrc.core.networking.dto.AlbumDto
 
-object AlbumDtoMapper : Mapper<AlbumDto, AlbumEntity> {
-  override fun map(from: AlbumDto): AlbumEntity = AlbumEntity(
+object CatalogAlbumMapper : Mapper<CatalogAlbum, AlbumEntity> {
+  override fun map(from: CatalogAlbum): AlbumEntity = AlbumEntity(
     artist = from.artist,
     album = from.album
   )
@@ -23,4 +23,4 @@ object AlbumEntityMapper : Mapper<AlbumEntity, Album> {
 
 fun AlbumEntity.toAlbum(): Album = AlbumEntityMapper.map(this)
 
-fun AlbumDto.toEntity(): AlbumEntity = AlbumDtoMapper.map(this)
+fun CatalogAlbum.toEntity(): AlbumEntity = CatalogAlbumMapper.map(this)

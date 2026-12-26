@@ -20,7 +20,7 @@ import org.koin.dsl.module
  *
  * Required dependencies from other modules:
  * - PlaylistDao and RadioStationDao from core/data module
- * - ContentApi from core/networking module
+ * - ContentCatalog from core/common module
  * - AppCoroutineDispatchers from app module
  */
 val contentModule = module {

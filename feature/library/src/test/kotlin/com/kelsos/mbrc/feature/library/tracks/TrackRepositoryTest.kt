@@ -6,6 +6,7 @@ import androidx.paging.testing.asSnapshot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import com.kelsos.mbrc.core.common.catalog.LibraryCatalog
 import com.kelsos.mbrc.core.common.data.Progress
 import com.kelsos.mbrc.core.common.settings.SortOrder
 import com.kelsos.mbrc.core.common.settings.TrackSortField
@@ -18,12 +19,14 @@ import com.kelsos.mbrc.core.data.library.track.TrackQuery
 import com.kelsos.mbrc.core.data.library.track.TrackRepository
 import com.kelsos.mbrc.core.data.test.TrackGenerator
 import com.kelsos.mbrc.core.data.test.testDatabaseModule
+import com.kelsos.mbrc.core.networking.LegacyLibraryCatalog
 import com.kelsos.mbrc.core.networking.api.LibraryApi
 import com.kelsos.mbrc.core.networking.dto.TrackDto
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -49,6 +52,7 @@ class TrackRepositoryTest : KoinTest {
 
   private val testModule =
     module {
+      single<LibraryCatalog> { LegacyLibraryCatalog(get()) }
       single<LibraryApi> { mockk() }
       singleOf(::TrackRepositoryImpl) {
         bind<TrackRepository>()
@@ -1334,5 +1338,19 @@ class TrackRepositoryTest : KoinTest {
     assertThat(result.exceptionOrNull()).isInstanceOf(IOException::class.java)
     assertThat(dao.all().map { it.src })
       .containsExactly("refetched", "not refetched", "new")
+  }
+
+  @Test
+  fun cancelledPageFetchRetainsUnvisitedTracks() = runTest(testDispatcher) {
+    dao.insertAll(listOf(createCachedTrack("unvisited")))
+    every { libraryApi.getTracks(any()) } returns flow {
+      emit(listOf(createTrackDto(artist = "Artist", title = "Track", src = "new")))
+      throw CancellationException("superseded")
+    }
+
+    val result = runCatching { repository.getRemote(null) }
+
+    assertThat(result.exceptionOrNull()).isInstanceOf(CancellationException::class.java)
+    assertThat(dao.all().map { it.src }).containsExactly("new", "unvisited")
   }
 }

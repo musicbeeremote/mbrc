@@ -10,12 +10,14 @@ import com.kelsos.mbrc.core.common.utilities.Outcome
 import com.kelsos.mbrc.core.data.library.track.Track
 import com.kelsos.mbrc.core.data.library.track.TrackQuery
 import com.kelsos.mbrc.core.data.library.track.TrackRepository
+import com.kelsos.mbrc.core.networking.LegacyQueueWriter
 import com.kelsos.mbrc.core.networking.api.QueueApi
 import com.kelsos.mbrc.core.networking.dto.QueuePayload
 import com.kelsos.mbrc.core.networking.dto.QueueResponse
 import com.kelsos.mbrc.core.queue.Queue
 import io.mockk.CapturingSlot
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -32,7 +34,8 @@ class QueueHandlerTest {
   private val trackRepository: TrackRepository = mockk()
   private val queueApi: QueueApi = mockk()
 
-  private val handler = QueueHandler(settings, trackRepository, queueApi, testDispatchers)
+  private val handler =
+    QueueHandler(settings, trackRepository, LegacyQueueWriter(queueApi), testDispatchers)
 
   private val track = Track(
     artist = "Tool",
@@ -218,4 +221,27 @@ class QueueHandlerTest {
 
       assertThat(payload.captured.type).isEqualTo(Queue.LAST)
     }
+
+  @Test
+  fun selectedStartPreservesOrderAndDuplicatePaths() = runTest(testDispatcher) {
+    val paths = listOf("b.mp3", track.src, "a.mp3", track.src)
+    every { trackRepository.getTrackPaths(TrackQuery.All) } returns paths
+    val payload = respondWith(OK)
+
+    val result = handler.queueTrack(track, Queue.AddAll)
+
+    assertThat(result).isEqualTo(Outcome.Success(4))
+    assertThat(payload.captured.data).containsExactlyElementsIn(paths).inOrder()
+    assertThat(payload.captured.play).isEqualTo(track.src)
+  }
+
+  @Test
+  fun unresolvedActionsCannotFallBackToQueueNext() = runTest(testDispatcher) {
+    every { trackRepository.getTrackPaths(TrackQuery.Genre("Rock")) } returns listOf(track.src)
+    for (action in listOf(Queue.Default, Queue.PlayAlbum, Queue.PlayArtist)) {
+      val result = handler.queueGenre(action, "Rock")
+      assertThat(result).isEqualTo(Outcome.Failure(AppError.OperationFailed))
+    }
+    coVerify(exactly = 0) { queueApi.queue(any()) }
+  }
 }

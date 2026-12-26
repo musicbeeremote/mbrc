@@ -1,27 +1,20 @@
 package com.kelsos.mbrc.feature.library.tracks
 
+import com.kelsos.mbrc.core.common.catalog.CatalogTrack
 import com.kelsos.mbrc.core.common.data.Mapper
 import com.kelsos.mbrc.core.data.library.track.Track
 import com.kelsos.mbrc.core.data.library.track.TrackEntity
-import com.kelsos.mbrc.core.networking.dto.TrackDto
 import java.util.regex.Pattern
 
-object TrackDtoMapper : Mapper<TrackDto, TrackEntity> {
+object CatalogTrackMapper : Mapper<CatalogTrack, TrackEntity> {
 
   private val pattern = Pattern.compile(""".*(\d{4}).*""")
-  private val matcher = pattern.matcher("")
-
-  private val parseYear: (year: String) -> String = { year ->
-    with(matcher.reset(year)) {
-      if (find()) {
-        group(1).orEmpty()
-      } else {
-        ""
-      }
-    }
+  private fun parseYear(year: String): String {
+    val match = pattern.matcher(year)
+    return if (match.find()) match.group(1).orEmpty() else ""
   }
 
-  override fun map(from: TrackDto): TrackEntity = TrackEntity(
+  override fun map(from: CatalogTrack): TrackEntity = TrackEntity(
     artist = from.artist,
     title = from.title,
     src = from.src,
@@ -50,6 +43,6 @@ object TrackEntityMapper : Mapper<TrackEntity, Track> {
   )
 }
 
-fun TrackDto.toEntity(): TrackEntity = TrackDtoMapper.map(this)
+fun CatalogTrack.toEntity(): TrackEntity = CatalogTrackMapper.map(this)
 
 fun TrackEntity.toTrack(): Track = TrackEntityMapper.map(this)

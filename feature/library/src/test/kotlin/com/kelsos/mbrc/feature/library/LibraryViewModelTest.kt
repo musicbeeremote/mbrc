@@ -3,6 +3,7 @@ package com.kelsos.mbrc.feature.library
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.catalog.CatalogControls
 import com.kelsos.mbrc.core.common.settings.LibrarySettings
 import com.kelsos.mbrc.core.common.state.ConnectionStateFlow
 import com.kelsos.mbrc.core.common.test.testDispatcher
@@ -10,6 +11,7 @@ import com.kelsos.mbrc.core.common.test.testDispatcherModule
 import com.kelsos.mbrc.core.common.test.testDispatchers
 import com.kelsos.mbrc.core.common.utilities.AppError
 import com.kelsos.mbrc.core.common.utilities.Outcome
+import com.kelsos.mbrc.core.networking.LegacyCatalogControls
 import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
 import com.kelsos.mbrc.feature.library.data.LibraryStats
 import com.kelsos.mbrc.feature.library.domain.LibrarySyncProgress
@@ -44,6 +46,7 @@ class LibraryViewModelTest : KoinTest {
       single<LibrarySettings> { mockk(relaxed = true) }
       single<ConnectionStateFlow> { mockk(relaxed = true) }
       single<UserActionUseCase> { mockk(relaxed = true) }
+      single<CatalogControls> { LegacyCatalogControls(get()) }
       singleOf(::LibraryViewModel)
     }
 
@@ -221,7 +224,7 @@ class LibraryViewModelTest : KoinTest {
         librarySyncUseCase = librarySyncUseCase,
         librarySettings = librarySettings,
         connectionStateFlow = connectionStateFlow,
-        userActionUseCase = userActionUseCase,
+        controls = LegacyCatalogControls(userActionUseCase),
         dispatchers = testDispatchers
       )
 
@@ -254,7 +257,7 @@ class LibraryViewModelTest : KoinTest {
         librarySyncUseCase = librarySyncUseCase,
         librarySettings = librarySettings,
         connectionStateFlow = connectionStateFlow,
-        userActionUseCase = userActionUseCase,
+        controls = LegacyCatalogControls(userActionUseCase),
         dispatchers = testDispatchers
       )
 

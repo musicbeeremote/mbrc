@@ -7,6 +7,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.catalog.ContentCatalog
 import com.kelsos.mbrc.core.common.data.Progress
 import com.kelsos.mbrc.core.common.test.testDispatcher
 import com.kelsos.mbrc.core.common.test.testDispatcherModule
@@ -15,6 +16,7 @@ import com.kelsos.mbrc.core.data.Database
 import com.kelsos.mbrc.core.data.radio.RadioRepository
 import com.kelsos.mbrc.core.data.radio.RadioStationDao
 import com.kelsos.mbrc.core.data.radio.RadioStationEntity
+import com.kelsos.mbrc.core.networking.LegacyContentCatalog
 import com.kelsos.mbrc.core.networking.api.ContentApi
 import com.kelsos.mbrc.core.networking.dto.RadioStationDto
 import io.mockk.every
@@ -47,6 +49,7 @@ import org.koin.test.inject
 class RadioRepositoryTest : KoinTest {
   private val testModule =
     module {
+      single<ContentCatalog> { LegacyContentCatalog(get()) }
       single<ContentApi> { mockk() }
       single {
         Room

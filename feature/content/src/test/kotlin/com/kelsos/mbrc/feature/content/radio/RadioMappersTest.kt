@@ -1,52 +1,53 @@
 package com.kelsos.mbrc.feature.content.radio
 
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.catalog.CatalogStation
+import com.kelsos.mbrc.core.common.catalog.StationSource
 import com.kelsos.mbrc.core.data.radio.RadioStationEntity
-import com.kelsos.mbrc.core.networking.dto.RadioStationDto
 import org.junit.Test
 
 class RadioMappersTest {
 
-  // region RadioStationDto to RadioStationEntity mapping
+  // region CatalogStation to RadioStationEntity mapping
 
   @Test
   fun `toEntity should map name from dto`() {
-    val dto = RadioStationDto(name = "Rock FM", url = "http://rockfm.stream")
+    val dto = CatalogStation(name = "Rock FM", source = StationSource("http://rockfm.stream"))
     val entity = dto.toEntity()
     assertThat(entity.name).isEqualTo("Rock FM")
   }
 
   @Test
   fun `toEntity should map url from dto`() {
-    val dto = RadioStationDto(name = "Rock FM", url = "http://rockfm.stream")
+    val dto = CatalogStation(name = "Rock FM", source = StationSource("http://rockfm.stream"))
     val entity = dto.toEntity()
     assertThat(entity.url).isEqualTo("http://rockfm.stream")
   }
 
   @Test
   fun `toEntity should handle empty name`() {
-    val dto = RadioStationDto(name = "", url = "http://stream.url")
+    val dto = CatalogStation(name = "", source = StationSource("http://stream.url"))
     val entity = dto.toEntity()
     assertThat(entity.name).isEmpty()
   }
 
   @Test
   fun `toEntity should handle empty url`() {
-    val dto = RadioStationDto(name = "Station", url = "")
+    val dto = CatalogStation(name = "Station", source = StationSource(""))
     val entity = dto.toEntity()
     assertThat(entity.url).isEmpty()
   }
 
   @Test
   fun `toEntity should handle special characters in name`() {
-    val dto = RadioStationDto(name = "BBC Radio 1 (UK)", url = "http://bbc.stream")
+    val dto = CatalogStation(name = "BBC Radio 1 (UK)", source = StationSource("http://bbc.stream"))
     val entity = dto.toEntity()
     assertThat(entity.name).isEqualTo("BBC Radio 1 (UK)")
   }
 
   @Test
   fun `toEntity should handle unicode characters`() {
-    val dto = RadioStationDto(name = "Rádio Brasil", url = "http://brazil.stream")
+    val dto = CatalogStation(name = "Rádio Brasil", source = StationSource("http://brazil.stream"))
     val entity = dto.toEntity()
     assertThat(entity.name).isEqualTo("Rádio Brasil")
   }
@@ -54,35 +55,35 @@ class RadioMappersTest {
   @Test
   fun `toEntity should handle complex stream urls`() {
     val complexUrl = "http://stream.example.com:8080/live?key=abc123&format=mp3"
-    val dto = RadioStationDto(name = "Test", url = complexUrl)
+    val dto = CatalogStation(name = "Test", source = StationSource(complexUrl))
     val entity = dto.toEntity()
     assertThat(entity.url).isEqualTo(complexUrl)
   }
 
   @Test
   fun `toEntity should handle https urls`() {
-    val dto = RadioStationDto(name = "Test", url = "https://secure.stream/audio")
+    val dto = CatalogStation(name = "Test", source = StationSource("https://secure.stream/audio"))
     val entity = dto.toEntity()
     assertThat(entity.url).isEqualTo("https://secure.stream/audio")
   }
 
   @Test
   fun `toEntity should set default id to 0`() {
-    val dto = RadioStationDto(name = "Test", url = "test")
+    val dto = CatalogStation(name = "Test", source = StationSource("test"))
     val entity = dto.toEntity()
     assertThat(entity.id).isEqualTo(0)
   }
 
   @Test
   fun `toEntity should set default dateAdded to 0`() {
-    val dto = RadioStationDto(name = "Test", url = "test")
+    val dto = CatalogStation(name = "Test", source = StationSource("test"))
     val entity = dto.toEntity()
     assertThat(entity.dateAdded).isEqualTo(0)
   }
 
   @Test
   fun `toEntity should handle default dto values`() {
-    val dto = RadioStationDto()
+    val dto = CatalogStation("", StationSource(""))
     val entity = dto.toEntity()
     assertThat(entity.name).isEmpty()
     assertThat(entity.url).isEmpty()
@@ -142,9 +143,9 @@ class RadioMappersTest {
   // region Object mapper tests
 
   @Test
-  fun `RadioDtoMapper map should work correctly`() {
-    val dto = RadioStationDto(name = "Classic Rock", url = "http://classic.stream")
-    val entity = RadioDtoMapper.map(dto)
+  fun `CatalogStationMapper map should work correctly`() {
+    val dto = CatalogStation(name = "Classic Rock", source = StationSource("http://classic.stream"))
+    val entity = CatalogStationMapper.map(dto)
     assertThat(entity.name).isEqualTo("Classic Rock")
     assertThat(entity.url).isEqualTo("http://classic.stream")
   }

@@ -9,6 +9,7 @@ import com.kelsos.mbrc.core.common.test.testDispatchers
 import com.kelsos.mbrc.core.data.library.album.AlbumCover
 import com.kelsos.mbrc.core.data.library.album.AlbumRepository
 import com.kelsos.mbrc.core.networking.ApiStatus
+import com.kelsos.mbrc.core.networking.LegacyLibraryCatalog
 import com.kelsos.mbrc.core.networking.api.LibraryApi
 import com.kelsos.mbrc.core.networking.client.ResponseWithPayload
 import com.kelsos.mbrc.core.networking.dto.AlbumCoverDto
@@ -43,7 +44,8 @@ class CoverCacheTest {
     cacheDir.deleteRecursively()
   }
 
-  private fun coverCache() = CoverCache(albumRepository, libraryApi, testDispatchers, app)
+  private fun coverCache() =
+    CoverCache(albumRepository, LegacyLibraryCatalog(libraryApi), testDispatchers, app)
 
   private fun apiReturns(
     vararg responses: Pair<AlbumCover, CoverDto>
@@ -132,21 +134,32 @@ class CoverCacheTest {
     assertThat(updated.captured).isEmpty()
   }
 
-  /**
-   * Undecodable base64 still marks the cover as updated, because the hash is recorded outside the
-   * decode check. Pinning current behaviour: a retry would otherwise loop forever on a bad cover.
-   */
   @Test
-  fun `an undecodable cover records the hash without writing a file`() = runTest(testDispatcher) {
+  fun corruptReplacementKeepsPreviousFileAndHash() = runTest(testDispatcher) {
+    val cache = coverCache()
+    val file = File(cacheDir, cover.key()).apply { writeText("original") }
     coEvery { albumRepository.getCovers() } returns listOf(cover)
     apiReturns(cover to CoverDto(ApiStatus.SUCCESS, "!!not-base64!!", "hash-2"))
     val updated = slot<List<AlbumCover>>()
     coEvery { albumRepository.updateCovers(capture(updated)) } returns Unit
 
-    coverCache().cache()
+    cache.cache()
 
-    assertThat(File(cacheDir, cover.key()).exists()).isFalse()
-    assertThat(updated.captured.single().hash).isEqualTo("hash-2")
+    assertThat(file.readText()).isEqualTo("original")
+    assertThat(updated.captured).isEmpty()
+  }
+
+  @Test
+  fun emptyFileIsRequestedAgainWithoutItsHash() = runTest(testDispatcher) {
+    val cache = coverCache()
+    File(cacheDir, cover.key()).createNewFile()
+    coEvery { albumRepository.getCovers() } returns listOf(cover)
+    val sent = slot<List<AlbumCoverDto>>()
+    every { libraryApi.getCovers(capture(sent), any()) } returns flowOf()
+
+    cache.cache()
+
+    assertThat(sent.captured.single().hash).isNull()
   }
 
   @Test

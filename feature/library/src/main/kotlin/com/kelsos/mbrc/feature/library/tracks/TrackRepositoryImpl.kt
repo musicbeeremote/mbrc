@@ -1,6 +1,7 @@
 package com.kelsos.mbrc.feature.library.tracks
 
 import androidx.paging.PagingData
+import com.kelsos.mbrc.core.common.catalog.LibraryCatalog
 import com.kelsos.mbrc.core.common.data.Progress
 import com.kelsos.mbrc.core.common.settings.SortOrder
 import com.kelsos.mbrc.core.common.settings.TrackSortField
@@ -15,14 +16,13 @@ import com.kelsos.mbrc.core.data.library.track.TrackDao
 import com.kelsos.mbrc.core.data.library.track.TrackQuery
 import com.kelsos.mbrc.core.data.library.track.TrackRepository
 import com.kelsos.mbrc.core.data.paged
-import com.kelsos.mbrc.core.networking.api.LibraryApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.withContext
 
 class TrackRepositoryImpl(
   private val dao: TrackDao,
-  private val libraryApi: LibraryApi,
+  private val libraryCatalog: LibraryCatalog,
   private val dispatchers: AppCoroutineDispatchers
 ) : TrackRepository {
   override fun sections(field: TrackSortField, order: SortOrder): Flow<SectionIndex> {
@@ -85,7 +85,7 @@ class TrackRepositoryImpl(
   override suspend fun getRemote(progress: Progress?) {
     withContext(dispatchers.network) {
       val added = withContext(dispatchers.database) { dao.nextRefreshMarker(epoch()) }
-      val allPages = libraryApi.getTracks(progress)
+      val allPages = libraryCatalog.getTracks(progress)
       allPages
         .onCompletion { cause ->
           if (cause == null) {
