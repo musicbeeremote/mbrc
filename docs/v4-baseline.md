@@ -58,9 +58,9 @@ The 27 rows follow #451. The test column identifies automated coverage of the re
 | Ratings | LegacyPlaybackControlsTest, V4PlaybackContractTest, RatingDialogViewModelTest, UpdateRatingTest | Verify bomb, half stars and clear after reloading the file because the fake has no tag store. |
 | Last.fm feedback | V4PlaybackContractTest, UpdateLfmRatingTest, PlayerViewModelTest | With a test account check love, ban and undo independently of stars. |
 | Queue listing and changes | NowPlayingRepositoryTest, NowPlayingViewModelTest | Confirm shuffle order and current highlight with duplicates in MusicBee. |
-| Queue play, move and remove | V4PlaybackContractTest, NowPlayingViewModelTest, SelfMutationTrackerTest | Edit a filtered queue and verify desktop ordering after moves in both directions. |
+| Queue play, move and remove | V4PlaybackContractTest, NowPlayingViewModelTest, QueueEntryTest, SelfMutationTrackerTest | Edit a filtered queue and verify desktop ordering after moves in both directions. |
 | Queue selection | QueueHandlerTest, QueueMenuTest | Verify next, last, now and add-all with selected start. Check grid menu, long press and browsing independently on a phone. |
-| Library browse and sync | RequestManagerHandshakeTest, ApiBaseTest, LibrarySyncUseCaseImplTest, GenreTapActionTest | Interrupt a large sync and verify search, album artists, genre destinations and scrolling on device. |
+| Library browse and sync | RequestManagerHandshakeTest, ApiBaseTest, LibrarySyncUseCaseImplTest, TrackRepositoryTest, PagedListSyncRaceTest, GenreTapActionTest, FastScrollbarTest | Interrupt a large sync and verify search, album artists, genre destinations and scrolling on device. |
 | Album artwork | CoverCacheTest, ApiBaseMalformedReplyTest | Check recovery after fast scrolling while the plugin builds its cache. |
 | Play all | LibraryViewModelTest | Run normal and shuffled playback in a disposable library to check desktop queue replacement. |
 | Playlists | PlaylistRepositoryTest, PlaylistViewModelTest | Play two same-named playlists with different identifiers and verify their contents on the host. |

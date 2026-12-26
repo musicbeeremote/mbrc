@@ -84,6 +84,16 @@ style:
   ExpressionBodySyntax:
     active: true
     includeLineWrapping: false
+  ForbiddenImport:
+    active: true
+    includes:
+      - '**/src/main/**/feature/library/**'
+      - '**/src/main/**/feature/content/**'
+      - '**/src/main/**/feature/playback/**'
+      - '**/src/main/**/feature/misc/**'
+    forbiddenImports:
+      - value: 'com[.]kelsos[.]mbrc[.]core[.]networking[.].*'
+        reason: Use the common client contracts in production features.
   ForbiddenComment:
     active: true
     comments:

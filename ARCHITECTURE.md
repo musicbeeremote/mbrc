@@ -76,16 +76,30 @@ The same client provides `PlaybackControls` for player, lyrics, mini controls an
 
 `TrackRating.stars` is unavailable until a rating arrives. An explicit clear produces `StarRating.Unrated`, zero produces `Bomb`, and `Stars` accepts half-star increments through five. Last.fm feedback is independent. V4 applies these actions to the current track and offers no track identity guard.
 
-### Remaining V4 dependencies
+### Queue and catalog boundaries
 
-| Area | Networking imports still in use | Follow-up |
-| --- | --- | --- |
-| Playback queue and app adapters | `PlaybackApi`, `NowPlayingDto`, move requests, mutation tracking and queue actions | #454 |
-| Library, playlists and radio | `LibraryApi`, `QueueApi`, `ContentApi`, artwork and catalog DTOs, play and queue actions | #454 |
-| Output picker | `OutputApi`, `OutputResponse` and connection errors | #454 |
-| App services, settings and connection management | Connection lifecycle, discovery, connect links, UI messages, protocol handlers and serialization | Keep the existing V4 path through #455 |
+Library, content, playback and misc depend on the catalog contracts in `core/common`.
+Only their tests depend on `core/networking`, so repository tests exercise real V4
+adapters with fake API responses. Detekt rejects networking imports in production
+sources. App wiring, protocol callbacks, services, settings and connection management
+still use V4 networking types through #455.
 
-The observation change adds no settings, saved connection fields or Room migrations. Reverting the player dependency and bindings requires no data conversion.
+`QueueHandler` resolves queries through `TrackRepository` and preserves order, repeated
+paths and the selected start. `QueueWriter` reports the plugin's response. Queue edits,
+playlist playback and play-all only submit commands. V4 plays a one-based position
+but removes and moves zero-based indices. A move destination is the final index.
+Room uses one-based positions.
+
+The connection generation is local. It changes on entering Connected, invalidating
+pending searches, removals and drags across reconnects. V4 cannot check for a concurrent
+desktop edit or confirm an edit after a lost connection. Never replay a stale index.
+A V6 client must keep the opaque queue version from the page, discard stale pages,
+and refresh the list and playback state after an uncertain result.
+
+Catalog flows preserve page boundaries. A failed or cancelled sync retains unvisited
+rows. Artwork requests retain the album and hash. An unchanged or missing result
+leaves the cached file alone. Outputs distinguish a successful empty list from a
+connection failure.
 
 ### Feature State
 
