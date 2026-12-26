@@ -14,6 +14,7 @@
     <feature>Album artwork uses less memory during playback and in notifications. The app also releases cached images when you leave it.</feature>
     <feature>The artists of a genre now follow the library menu's Only Album Artists option.</feature>
     <feature>Library tracks without an artist now show their album artist and sort by it. Play Artist on such a track plays that album artist.</feature>
+    <bug>Turning shuffle on or off from Android media controls now sets the requested mode in MusicBee.</bug>
     <bug>Rapid volume button presses now add up correctly. Both the Android and in-app sliders accept repeated selections, and delayed slider updates no longer undo button presses.</bug>
     <bug>When MusicBee is muted, volume down keeps it muted. Volume up starts at one step above zero instead of restoring the previous volume.</bug>
     <bug>Scan now checks that MusicBee answers before saving a connection. If the advertised address fails, the app tries the address that sent the reply.</bug>

@@ -182,12 +182,7 @@ fun PlayerScreen(
       onDismiss = { showBottomSheet = false },
       isBanned = trackRating.lfmRating == LfmRating.Banned,
       isStream = playingPosition.isStream,
-      onBanClick = {
-        viewModel.actions.toggleBan(
-          trackRating.lfmRating == LfmRating.Banned,
-          trackRating.lfmRating == LfmRating.Loved
-        )
-      }
+      onBanClick = { viewModel.actions.toggleBan(trackRating.lfmRating) }
     )
   }
 
@@ -310,9 +305,6 @@ fun PlayerScreenContent(
     Brush.verticalGradient(colors = listOf(animatedDominant, animatedBackground))
   }
 
-  val isFavorite = trackRating.lfmRating == LfmRating.Loved
-  val isBanned = trackRating.lfmRating == LfmRating.Banned
-
   BoxWithConstraints(modifier = modifier) {
     // Measured from the space the player actually has rather than from the device orientation: a
     // tablet in portrait has more room than a phone in landscape, and branching on orientation
@@ -336,8 +328,7 @@ fun PlayerScreenContent(
         playingTrack = playingTrack,
         displayArtist = displayArtist,
         playingPosition = playingPosition,
-        isFavorite = isFavorite,
-        isBanned = isBanned,
+        feedback = trackRating.lfmRating,
         hasLyrics = hasLyrics,
         rating = trackRating.rating,
         showRating = showRatingOnPlayer,
@@ -358,8 +349,7 @@ fun PlayerScreenContent(
         playingTrack = playingTrack,
         displayArtist = displayArtist,
         playingPosition = playingPosition,
-        isFavorite = isFavorite,
-        isBanned = isBanned,
+        feedback = trackRating.lfmRating,
         hasLyrics = hasLyrics,
         rating = trackRating.rating,
         showRating = showRatingOnPlayer,
@@ -564,8 +554,7 @@ private fun PortraitPlayerLayout(
   playingTrack: TrackInfo,
   displayArtist: String,
   playingPosition: PlayingPosition,
-  isFavorite: Boolean,
-  isBanned: Boolean,
+  feedback: LfmRating,
   hasLyrics: Boolean,
   rating: Float?,
   showRating: Boolean,
@@ -628,10 +617,10 @@ private fun PortraitPlayerLayout(
       TrackInfoWithFavorite(
         track = playingTrack,
         artist = displayArtist,
-        isFavorite = isFavorite,
+        isFavorite = feedback == LfmRating.Loved,
         isStream = playingPosition.isStream,
         onTrackClick = onTrackInfoClick,
-        onFavoriteClick = { actions.toggleFavorite(isFavorite, isBanned) },
+        onFavoriteClick = { actions.toggleFavorite(feedback) },
         modifier = Modifier
           .fillMaxWidth()
           .padding(horizontal = PlayerConstants.CONTENT_PADDING)
@@ -695,8 +684,7 @@ private fun LandscapePlayerLayout(
   playingTrack: TrackInfo,
   displayArtist: String,
   playingPosition: PlayingPosition,
-  isFavorite: Boolean,
-  isBanned: Boolean,
+  feedback: LfmRating,
   hasLyrics: Boolean,
   rating: Float?,
   showRating: Boolean,
@@ -766,10 +754,10 @@ private fun LandscapePlayerLayout(
         TrackInfoWithFavorite(
           track = playingTrack,
           artist = displayArtist,
-          isFavorite = isFavorite,
+          isFavorite = feedback == LfmRating.Loved,
           isStream = playingPosition.isStream,
           onTrackClick = onTrackInfoClick,
-          onFavoriteClick = { actions.toggleFavorite(isFavorite, isBanned) },
+          onFavoriteClick = { actions.toggleFavorite(feedback) },
           modifier = Modifier.fillMaxWidth()
         )
 
