@@ -4,8 +4,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.kelsos.mbrc.core.common.playback.PlaybackControls
-import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.LfmRating
+import com.kelsos.mbrc.core.common.state.PlayerObservation
 import com.kelsos.mbrc.core.common.state.StarRating
 import com.kelsos.mbrc.core.common.state.TrackRating
 import com.kelsos.mbrc.core.common.test.testDispatcher
@@ -40,7 +40,7 @@ class RatingDialogViewModelTest : KoinTest {
   private val halfStarRatingFlow = MutableStateFlow(false)
 
   private val testModule = module {
-    single<AppStateFlow> {
+    single<PlayerObservation> {
       mockk(relaxed = true) {
         every { playingTrackRating } returns trackRatingFlow
       }
@@ -206,7 +206,7 @@ class RatingDialogViewModelTest : KoinTest {
   fun `viewModel should request current rating on init`() = runTest(testDispatcher) {
     // Create mocks directly to verify init behavior
     val mockUserActionUseCase: UserActionUseCase = mockk(relaxed = true)
-    val mockAppState: AppStateFlow = mockk(relaxed = true) {
+    val mockAppState: PlayerObservation = mockk(relaxed = true) {
       every { playingTrackRating } returns MutableStateFlow(TrackRating())
     }
     val mockSettingsManager: SettingsManager = mockk(relaxed = true) {
@@ -230,6 +230,24 @@ class RatingDialogViewModelTest : KoinTest {
       )
     }
   }
+
+  @Test
+  fun `explicit clear after unavailable overrides local stars but feedback alone does not`() =
+    runTest(testDispatcher) {
+      viewModel.rating.test {
+        assertThat(awaitItem()).isNull()
+        viewModel.changeRating(4f)
+        assertThat(awaitItem()).isEqualTo(4f)
+
+        trackRatingFlow.value = TrackRating(lfmRating = LfmRating.Loved)
+        advanceUntilIdle()
+        expectNoEvents()
+
+        trackRatingFlow.value = TrackRating(LfmRating.Loved, StarRating.Unrated)
+        advanceUntilIdle()
+        assertThat(awaitItem()).isNull()
+      }
+    }
 
   @Test
   fun `invalid selections cannot clear or overwrite a rating`() = runTest(testDispatcher) {

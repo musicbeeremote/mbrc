@@ -9,8 +9,8 @@ import com.google.common.truth.Truth.assertWithMessage
 import com.kelsos.mbrc.core.common.playback.PlaybackCommand
 import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
-import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
+import com.kelsos.mbrc.core.common.state.PlayerObservation
 import com.kelsos.mbrc.core.common.state.PlayerState
 import com.kelsos.mbrc.core.common.state.PlayerStatusModel
 import com.kelsos.mbrc.core.common.state.PlayingPosition
@@ -44,12 +44,11 @@ class RemotePlayerTest {
   private val position = MutableStateFlow(PlayingPosition())
   private val track = MutableStateFlow<TrackInfo>(BasicTrackInfo())
 
-  private val appState: AppStateFlow = mockk {
+  private val appState: PlayerObservation = mockk {
     every { playerStatus } returns status
     every { playingPosition } returns position
     every { playingTrack } returns track
     every { playingTrackRating } returns MutableStateFlow(TrackRating())
-    every { lyrics } returns MutableStateFlow(emptyList())
   }
 
   private fun player(scope: CoroutineScope): RemotePlayer {

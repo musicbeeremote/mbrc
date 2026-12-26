@@ -32,30 +32,6 @@ suspend fun UserActionUseCase.playTrack(position: Int) {
   perform(UserAction(Protocol.NowPlayingListPlay, position))
 }
 
-suspend fun UserActionUseCase.next() {
-  perform(UserAction.create(Protocol.PlayerNext))
-}
-
-suspend fun UserActionUseCase.previous() {
-  perform(UserAction.create(Protocol.PlayerPrevious))
-}
-
-suspend fun UserActionUseCase.playPause() {
-  perform(UserAction.create(Protocol.PlayerPlayPause))
-}
-
-suspend fun UserActionUseCase.stop() {
-  perform(UserAction.create(Protocol.PlayerStop))
-}
-
-suspend fun UserActionUseCase.play() {
-  perform(UserAction.create(Protocol.PlayerPlay))
-}
-
-suspend fun UserActionUseCase.pause() {
-  perform(UserAction.create(Protocol.PlayerPause))
-}
-
 suspend fun UserActionUseCase.playAllLibrary(shuffle: Boolean) {
   perform(UserAction.create(Protocol.LibraryPlayAll, shuffle))
 }
