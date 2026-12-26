@@ -1,12 +1,12 @@
 package com.kelsos.mbrc.feature.library.genres
 
+import com.kelsos.mbrc.core.common.catalog.CatalogGenre
 import com.kelsos.mbrc.core.common.data.Mapper
 import com.kelsos.mbrc.core.data.library.genre.Genre
 import com.kelsos.mbrc.core.data.library.genre.GenreEntity
-import com.kelsos.mbrc.core.networking.dto.GenreDto
 
-object GenreDtoMapper : Mapper<GenreDto, GenreEntity> {
-  override fun map(from: GenreDto): GenreEntity = GenreEntity(from.genre)
+object CatalogGenreMapper : Mapper<CatalogGenre, GenreEntity> {
+  override fun map(from: CatalogGenre): GenreEntity = GenreEntity(from.genre)
 }
 
 object GenreEntityMapper : Mapper<GenreEntity, Genre> {
@@ -16,6 +16,6 @@ object GenreEntityMapper : Mapper<GenreEntity, Genre> {
   )
 }
 
-fun GenreDto.toEntity(): GenreEntity = GenreDtoMapper.map(this)
+fun CatalogGenre.toEntity(): GenreEntity = CatalogGenreMapper.map(this)
 
 fun GenreEntity.toGenre(): Genre = GenreEntityMapper.map(this)

@@ -1,6 +1,7 @@
 package com.kelsos.mbrc.feature.library.genres
 
 import androidx.paging.PagingData
+import com.kelsos.mbrc.core.common.catalog.LibraryCatalog
 import com.kelsos.mbrc.core.common.data.Progress
 import com.kelsos.mbrc.core.common.settings.SortOrder
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
@@ -12,13 +13,12 @@ import com.kelsos.mbrc.core.data.library.genre.GenreDao
 import com.kelsos.mbrc.core.data.library.genre.GenreRepository
 import com.kelsos.mbrc.core.data.library.indexSections
 import com.kelsos.mbrc.core.data.paged
-import com.kelsos.mbrc.core.networking.api.LibraryApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.withContext
 
 class GenreRepositoryImpl(
-  private val libraryApi: LibraryApi,
+  private val libraryCatalog: LibraryCatalog,
   private val dao: GenreDao,
   private val dispatchers: AppCoroutineDispatchers
 ) : GenreRepository {
@@ -43,7 +43,7 @@ class GenreRepositoryImpl(
         withContext(dispatchers.database) {
           dao.genres().associate { it.genre to it.id }
         }
-      val allPages = libraryApi.getGenres(progress)
+      val allPages = libraryCatalog.getGenres(progress)
 
       allPages
         .onCompletion { cause ->

@@ -1,5 +1,9 @@
 package com.kelsos.mbrc.feature.library.queue
 
+import com.kelsos.mbrc.core.common.catalog.QueuePlacement
+import com.kelsos.mbrc.core.common.catalog.QueueResult
+import com.kelsos.mbrc.core.common.catalog.QueueSelection
+import com.kelsos.mbrc.core.common.catalog.QueueWriter
 import com.kelsos.mbrc.core.common.settings.LibrarySettings
 import com.kelsos.mbrc.core.common.utilities.AppError
 import com.kelsos.mbrc.core.common.utilities.Outcome
@@ -9,9 +13,6 @@ import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
 import com.kelsos.mbrc.core.data.library.track.Track
 import com.kelsos.mbrc.core.data.library.track.TrackQuery
 import com.kelsos.mbrc.core.data.library.track.TrackRepository
-import com.kelsos.mbrc.core.networking.api.QueueApi
-import com.kelsos.mbrc.core.networking.dto.QueuePayload
-import com.kelsos.mbrc.core.networking.protocol.payloads.CoverPayload
 import com.kelsos.mbrc.core.queue.PathQueueUseCase
 import com.kelsos.mbrc.core.queue.Queue
 import java.io.IOException
@@ -22,15 +23,16 @@ import timber.log.Timber
 class QueueHandler(
   private val settings: LibrarySettings,
   private val trackRepository: TrackRepository,
-  private val queueApi: QueueApi,
+  private val writer: QueueWriter,
   private val dispatchers: AppCoroutineDispatchers
 ) : PathQueueUseCase {
   private suspend fun queue(type: Queue, tracks: List<String>, play: String? = null): Boolean {
     return withContext(dispatchers.io) {
       Timber.v("Queueing ${tracks.size} $type")
       try {
-        val response = queueApi.queue(QueuePayload(type.action, tracks, play))
-        return@withContext response.code == CoverPayload.SUCCESS
+        val placement = type.placement() ?: return@withContext false
+        val response = writer.queue(placement, QueueSelection(tracks, play))
+        return@withContext response == QueueResult.Confirmed
       } catch (e: IOException) {
         Timber.e(e)
         return@withContext false
@@ -117,4 +119,12 @@ class QueueHandler(
     Queue.fromTrackAction(settings.libraryTrackDefaultActionFlow.first()),
     queueAlbum
   )
+}
+
+internal fun Queue.placement(): QueuePlacement? = when (this) {
+  Queue.Next -> QueuePlacement.Next
+  Queue.Last -> QueuePlacement.Last
+  Queue.Now -> QueuePlacement.Now
+  Queue.AddAll -> QueuePlacement.AddAll
+  Queue.PlayAlbum, Queue.PlayArtist, Queue.Default -> null
 }

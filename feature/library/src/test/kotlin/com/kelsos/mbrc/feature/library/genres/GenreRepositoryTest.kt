@@ -5,6 +5,7 @@ package com.kelsos.mbrc.feature.library.genres
 import androidx.paging.testing.asSnapshot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.catalog.LibraryCatalog
 import com.kelsos.mbrc.core.common.data.Progress
 import com.kelsos.mbrc.core.common.settings.SortOrder
 import com.kelsos.mbrc.core.common.test.testDispatcher
@@ -14,6 +15,7 @@ import com.kelsos.mbrc.core.data.library.genre.GenreDao
 import com.kelsos.mbrc.core.data.library.genre.GenreEntity
 import com.kelsos.mbrc.core.data.library.genre.GenreRepository
 import com.kelsos.mbrc.core.data.test.testDatabaseModule
+import com.kelsos.mbrc.core.networking.LegacyLibraryCatalog
 import com.kelsos.mbrc.core.networking.api.LibraryApi
 import com.kelsos.mbrc.core.networking.dto.GenreDto
 import io.mockk.every
@@ -40,6 +42,7 @@ import org.koin.test.inject
 class GenreRepositoryTest : KoinTest {
   private val testModule =
     module {
+      single<LibraryCatalog> { LegacyLibraryCatalog(get()) }
       single<LibraryApi> { mockk() }
       singleOf(::GenreRepositoryImpl) {
         bind<GenreRepository>()

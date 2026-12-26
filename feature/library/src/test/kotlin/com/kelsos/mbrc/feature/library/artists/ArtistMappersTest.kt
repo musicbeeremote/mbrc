@@ -1,38 +1,38 @@
 package com.kelsos.mbrc.feature.library.artists
 
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.catalog.CatalogArtist
 import com.kelsos.mbrc.core.data.library.artist.ArtistEntity
-import com.kelsos.mbrc.core.networking.dto.ArtistDto
 import org.junit.Test
 
 class ArtistMappersTest {
 
-  // region ArtistDto to ArtistEntity mapping
+  // region CatalogArtist to ArtistEntity mapping
 
   @Test
   fun `toEntity should map artist name from dto`() {
-    val dto = ArtistDto(artist = "Pink Floyd")
+    val dto = CatalogArtist(artist = "Pink Floyd")
     val entity = dto.toEntity()
     assertThat(entity.artist).isEqualTo("Pink Floyd")
   }
 
   @Test
   fun `toEntity should handle empty artist name`() {
-    val dto = ArtistDto(artist = "")
+    val dto = CatalogArtist(artist = "")
     val entity = dto.toEntity()
     assertThat(entity.artist).isEmpty()
   }
 
   @Test
   fun `toEntity should handle special characters in artist name`() {
-    val dto = ArtistDto(artist = "AC/DC")
+    val dto = CatalogArtist(artist = "AC/DC")
     val entity = dto.toEntity()
     assertThat(entity.artist).isEqualTo("AC/DC")
   }
 
   @Test
   fun `toEntity should handle unicode characters`() {
-    val dto = ArtistDto(artist = "Björk")
+    val dto = CatalogArtist(artist = "Björk")
     val entity = dto.toEntity()
     assertThat(entity.artist).isEqualTo("Björk")
   }
@@ -40,14 +40,14 @@ class ArtistMappersTest {
   @Test
   fun `toEntity should handle long artist names`() {
     val longName = "A".repeat(500)
-    val dto = ArtistDto(artist = longName)
+    val dto = CatalogArtist(artist = longName)
     val entity = dto.toEntity()
     assertThat(entity.artist).isEqualTo(longName)
   }
 
   @Test
   fun `toEntity should not preserve count from dto`() {
-    val dto = ArtistDto(artist = "Test", count = 42)
+    val dto = CatalogArtist(artist = "Test", count = 42)
     val entity = dto.toEntity()
     // Entity does not have a count field
     assertThat(entity.artist).isEqualTo("Test")
@@ -55,14 +55,14 @@ class ArtistMappersTest {
 
   @Test
   fun `toEntity should set default id to 0`() {
-    val dto = ArtistDto(artist = "Test")
+    val dto = CatalogArtist(artist = "Test")
     val entity = dto.toEntity()
     assertThat(entity.id).isEqualTo(0)
   }
 
   @Test
   fun `toEntity should set default dateAdded to 0`() {
-    val dto = ArtistDto(artist = "Test")
+    val dto = CatalogArtist(artist = "Test")
     val entity = dto.toEntity()
     assertThat(entity.dateAdded).isEqualTo(0)
   }
@@ -106,9 +106,9 @@ class ArtistMappersTest {
   // region Object mapper tests
 
   @Test
-  fun `ArtistDtoMapper map should work correctly`() {
-    val dto = ArtistDto(artist = "Metallica")
-    val entity = ArtistDtoMapper.map(dto)
+  fun `CatalogArtistMapper map should work correctly`() {
+    val dto = CatalogArtist(artist = "Metallica")
+    val entity = CatalogArtistMapper.map(dto)
     assertThat(entity.artist).isEqualTo("Metallica")
   }
 

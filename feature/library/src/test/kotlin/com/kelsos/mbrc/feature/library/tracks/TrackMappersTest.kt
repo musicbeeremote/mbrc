@@ -1,73 +1,73 @@
 package com.kelsos.mbrc.feature.library.tracks
 
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.catalog.CatalogTrack
 import com.kelsos.mbrc.core.data.library.track.TrackEntity
-import com.kelsos.mbrc.core.networking.dto.TrackDto
 import org.junit.Test
 
 class TrackMappersTest {
 
-  // region TrackDto to TrackEntity mapping - Basic fields
+  // region CatalogTrack to TrackEntity mapping - Basic fields
 
   @Test
   fun `toEntity should map artist from dto`() {
-    val dto = createTrackDto(artist = "Pink Floyd")
+    val dto = createCatalogTrack(artist = "Pink Floyd")
     val entity = dto.toEntity()
     assertThat(entity.artist).isEqualTo("Pink Floyd")
   }
 
   @Test
   fun `toEntity should map title from dto`() {
-    val dto = createTrackDto(title = "Comfortably Numb")
+    val dto = createCatalogTrack(title = "Comfortably Numb")
     val entity = dto.toEntity()
     assertThat(entity.title).isEqualTo("Comfortably Numb")
   }
 
   @Test
   fun `toEntity should map src from dto`() {
-    val dto = createTrackDto(src = "C:\\Music\\song.mp3")
+    val dto = createCatalogTrack(src = "C:\\Music\\song.mp3")
     val entity = dto.toEntity()
     assertThat(entity.src).isEqualTo("C:\\Music\\song.mp3")
   }
 
   @Test
   fun `toEntity should map trackno from dto`() {
-    val dto = createTrackDto(trackno = 5)
+    val dto = createCatalogTrack(trackno = 5)
     val entity = dto.toEntity()
     assertThat(entity.trackno).isEqualTo(5)
   }
 
   @Test
   fun `toEntity should map disc from dto`() {
-    val dto = createTrackDto(disc = 2)
+    val dto = createCatalogTrack(disc = 2)
     val entity = dto.toEntity()
     assertThat(entity.disc).isEqualTo(2)
   }
 
   @Test
   fun `toEntity should map albumArtist from dto`() {
-    val dto = createTrackDto(albumArtist = "Various Artists")
+    val dto = createCatalogTrack(albumArtist = "Various Artists")
     val entity = dto.toEntity()
     assertThat(entity.albumArtist).isEqualTo("Various Artists")
   }
 
   @Test
   fun `toEntity should map album from dto`() {
-    val dto = createTrackDto(album = "The Wall")
+    val dto = createCatalogTrack(album = "The Wall")
     val entity = dto.toEntity()
     assertThat(entity.album).isEqualTo("The Wall")
   }
 
   @Test
   fun `toEntity should map genre from dto`() {
-    val dto = createTrackDto(genre = "Progressive Rock")
+    val dto = createCatalogTrack(genre = "Progressive Rock")
     val entity = dto.toEntity()
     assertThat(entity.genre).isEqualTo("Progressive Rock")
   }
 
   @Test
   fun `toEntity should map year from dto`() {
-    val dto = createTrackDto(year = "1979")
+    val dto = createCatalogTrack(year = "1979")
     val entity = dto.toEntity()
     assertThat(entity.year).isEqualTo("1979")
   }
@@ -78,63 +78,63 @@ class TrackMappersTest {
 
   @Test
   fun `toEntity should parse sortableYear from standard year`() {
-    val dto = createTrackDto(year = "1979")
+    val dto = createCatalogTrack(year = "1979")
     val entity = dto.toEntity()
     assertThat(entity.sortableYear).isEqualTo("1979")
   }
 
   @Test
   fun `toEntity should parse sortableYear from date format`() {
-    val dto = createTrackDto(year = "2023-05-15")
+    val dto = createCatalogTrack(year = "2023-05-15")
     val entity = dto.toEntity()
     assertThat(entity.sortableYear).isEqualTo("2023")
   }
 
   @Test
   fun `toEntity should parse sortableYear from year with text`() {
-    val dto = createTrackDto(year = "Released in 1985")
+    val dto = createCatalogTrack(year = "Released in 1985")
     val entity = dto.toEntity()
     assertThat(entity.sortableYear).isEqualTo("1985")
   }
 
   @Test
   fun `toEntity should parse sortableYear from year at end`() {
-    val dto = createTrackDto(year = "Remastered 2020")
+    val dto = createCatalogTrack(year = "Remastered 2020")
     val entity = dto.toEntity()
     assertThat(entity.sortableYear).isEqualTo("2020")
   }
 
   @Test
   fun `toEntity should return empty sortableYear for empty year`() {
-    val dto = createTrackDto(year = "")
+    val dto = createCatalogTrack(year = "")
     val entity = dto.toEntity()
     assertThat(entity.sortableYear).isEmpty()
   }
 
   @Test
   fun `toEntity should return empty sortableYear for non-year text`() {
-    val dto = createTrackDto(year = "Unknown")
+    val dto = createCatalogTrack(year = "Unknown")
     val entity = dto.toEntity()
     assertThat(entity.sortableYear).isEmpty()
   }
 
   @Test
   fun `toEntity should return empty sortableYear for 3 digit number`() {
-    val dto = createTrackDto(year = "123")
+    val dto = createCatalogTrack(year = "123")
     val entity = dto.toEntity()
     assertThat(entity.sortableYear).isEmpty()
   }
 
   @Test
   fun `toEntity should handle year with surrounding spaces`() {
-    val dto = createTrackDto(year = " 1990 ")
+    val dto = createCatalogTrack(year = " 1990 ")
     val entity = dto.toEntity()
     assertThat(entity.sortableYear).isEqualTo("1990")
   }
 
   @Test
   fun `toEntity should take last 4-digit number when multiple present due to greedy regex`() {
-    val dto = createTrackDto(year = "1985-1990")
+    val dto = createCatalogTrack(year = "1985-1990")
     val entity = dto.toEntity()
     // The regex is greedy, so it matches the last 4-digit number
     assertThat(entity.sortableYear).isEqualTo("1990")
@@ -146,7 +146,7 @@ class TrackMappersTest {
 
   @Test
   fun `toEntity should handle empty fields`() {
-    val dto = TrackDto()
+    val dto = CatalogTrack()
     val entity = dto.toEntity()
     assertThat(entity.artist).isEmpty()
     assertThat(entity.title).isEmpty()
@@ -162,7 +162,7 @@ class TrackMappersTest {
 
   @Test
   fun `toEntity should handle special characters`() {
-    val dto = createTrackDto(
+    val dto = createCatalogTrack(
       artist = "AC/DC",
       title = "It's a Long Way to the Top (If You Wanna Rock 'n' Roll)"
     )
@@ -173,7 +173,7 @@ class TrackMappersTest {
 
   @Test
   fun `toEntity should handle unicode characters`() {
-    val dto = createTrackDto(artist = "Sigur Rós", title = "Glósóli")
+    val dto = createCatalogTrack(artist = "Sigur Rós", title = "Glósóli")
     val entity = dto.toEntity()
     assertThat(entity.artist).isEqualTo("Sigur Rós")
     assertThat(entity.title).isEqualTo("Glósóli")
@@ -181,14 +181,14 @@ class TrackMappersTest {
 
   @Test
   fun `toEntity should set default id to 0`() {
-    val dto = createTrackDto()
+    val dto = createCatalogTrack()
     val entity = dto.toEntity()
     assertThat(entity.id).isEqualTo(0)
   }
 
   @Test
   fun `toEntity should set default dateAdded to 0`() {
-    val dto = createTrackDto()
+    val dto = createCatalogTrack()
     val entity = dto.toEntity()
     assertThat(entity.dateAdded).isEqualTo(0)
   }
@@ -278,9 +278,9 @@ class TrackMappersTest {
   // region Object mapper tests
 
   @Test
-  fun `TrackDtoMapper map should work correctly`() {
-    val dto = createTrackDto(artist = "Metallica", title = "Enter Sandman")
-    val entity = TrackDtoMapper.map(dto)
+  fun `CatalogTrackMapper map should work correctly`() {
+    val dto = createCatalogTrack(artist = "Metallica", title = "Enter Sandman")
+    val entity = CatalogTrackMapper.map(dto)
     assertThat(entity.artist).isEqualTo("Metallica")
     assertThat(entity.title).isEqualTo("Enter Sandman")
   }
@@ -297,7 +297,7 @@ class TrackMappersTest {
   // endregion
 
   // Helper functions
-  private fun createTrackDto(
+  private fun createCatalogTrack(
     artist: String = "Artist",
     title: String = "Title",
     src: String = "path/to/file.mp3",
@@ -307,7 +307,7 @@ class TrackMappersTest {
     album: String = "Album",
     genre: String = "Genre",
     year: String = "2020"
-  ) = TrackDto(
+  ) = CatalogTrack(
     artist = artist,
     title = title,
     src = src,

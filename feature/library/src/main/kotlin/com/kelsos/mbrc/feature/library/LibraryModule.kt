@@ -43,7 +43,7 @@ import org.koin.dsl.module
  *
  * Required dependencies from other modules:
  * - DAOs from core/data module
- * - APIs from core/networking module
+ * - Catalog interfaces from core/common module
  * - AppCoroutineDispatchers from app module
  */
 val libraryModule = module {

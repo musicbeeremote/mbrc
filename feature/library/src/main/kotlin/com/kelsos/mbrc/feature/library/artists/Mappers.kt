@@ -1,12 +1,12 @@
 package com.kelsos.mbrc.feature.library.artists
 
+import com.kelsos.mbrc.core.common.catalog.CatalogArtist
 import com.kelsos.mbrc.core.common.data.Mapper
 import com.kelsos.mbrc.core.data.library.artist.Artist
 import com.kelsos.mbrc.core.data.library.artist.ArtistEntity
-import com.kelsos.mbrc.core.networking.dto.ArtistDto
 
-object ArtistDtoMapper : Mapper<ArtistDto, ArtistEntity> {
-  override fun map(from: ArtistDto): ArtistEntity = ArtistEntity(from.artist)
+object CatalogArtistMapper : Mapper<CatalogArtist, ArtistEntity> {
+  override fun map(from: CatalogArtist): ArtistEntity = ArtistEntity(from.artist)
 }
 
 object ArtistEntityMapper : Mapper<ArtistEntity, Artist> {
@@ -16,6 +16,6 @@ object ArtistEntityMapper : Mapper<ArtistEntity, Artist> {
   )
 }
 
-fun ArtistDto.toEntity(): ArtistEntity = ArtistDtoMapper.map(this)
+fun CatalogArtist.toEntity(): ArtistEntity = CatalogArtistMapper.map(this)
 
 fun ArtistEntity.toArtist(): Artist = ArtistEntityMapper.map(this)

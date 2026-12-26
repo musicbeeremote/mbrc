@@ -1,15 +1,15 @@
 package com.kelsos.mbrc.feature.library.data
 
 import android.app.Application
+import com.kelsos.mbrc.core.common.catalog.Artwork
+import com.kelsos.mbrc.core.common.catalog.ArtworkRequest
+import com.kelsos.mbrc.core.common.catalog.LibraryCatalog
 import com.kelsos.mbrc.core.common.data.Progress
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
 import com.kelsos.mbrc.core.data.library.album.AlbumCover
 import com.kelsos.mbrc.core.data.library.album.AlbumRepository
-import com.kelsos.mbrc.core.networking.ApiStatus
-import com.kelsos.mbrc.core.networking.api.LibraryApi
-import com.kelsos.mbrc.core.networking.dto.AlbumCoverDto
-import com.kelsos.mbrc.core.networking.dto.CoverDto
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.withContext
 import okio.ByteString.Companion.decodeBase64
@@ -19,7 +19,7 @@ import timber.log.Timber
 
 class CoverCache(
   private val albumRepository: AlbumRepository,
-  private val libraryApi: LibraryApi,
+  private val libraryCatalog: LibraryCatalog,
   private val dispatchers: AppCoroutineDispatchers,
   app: Application
 ) {
@@ -41,7 +41,10 @@ class CoverCache(
     val covers = albumRepository.getCovers()
     val albumCovers = mutableListOf<AlbumCover>()
     withContext(dispatchers.io) {
-      val files = cache.listFiles().orEmpty().mapTo(HashSet()) { it.nameWithoutExtension }
+      val files = cache.listFiles().orEmpty()
+        .asSequence()
+        .filter { it.length() > 0 }
+        .mapTo(HashSet()) { it.name }
 
       for (cover in covers) {
         if (cover.hash.isNullOrEmpty() || cover.key() in files) {
@@ -57,37 +60,37 @@ class CoverCache(
   private suspend fun fetchCovers(covers: List<AlbumCover>, progress: Progress?) {
     withContext(dispatchers.network) {
       val updated = mutableListOf<AlbumCover>()
-      val coverDtos = covers.map { it.toDto() }
-      libraryApi
-        .getCovers(coverDtos, progress)
+      val requests = covers.map { it.toRequest() }
+      libraryCatalog
+        .getCovers(requests, progress)
         .onCompletion {
           finalizeUpdate(updated)
         }.collect { (payload, response) ->
-          processApiCoverResponse(response, payload.toAlbumCover(), updated)
+          storeArtwork(response, payload.toAlbumCover(), updated)
         }
     }
   }
 
-  private fun processApiCoverResponse(
-    response: CoverDto,
+  private fun storeArtwork(
+    response: Artwork,
     payload: AlbumCover,
     updated: MutableList<AlbumCover>
   ) {
-    val status = response.status
-    if (status == ApiStatus.NOT_MODIFIED) {
-      Timber.v("cover for $payload did not change")
-      return
-    }
-
-    val cover = response.cover
-    val hash = response.hash
-
-    if (status == ApiStatus.SUCCESS && !cover.isNullOrEmpty() && !hash.isNullOrEmpty()) {
-      val result = cacheAlbumCover(payload, cover, updated, hash)
-
-      if (result.isFailure) {
-        Timber.e(result.exceptionOrNull(), "Could not save cover for $payload")
+    if (response !is Artwork.Available) return
+    val bytes = response.encoded.decodeBase64() ?: return
+    if (bytes.size == 0) return
+    try {
+      val file = File(cache, payload.key())
+      val temp = File.createTempFile("cover-", ".tmp", cache)
+      try {
+        temp.sink().buffer().use { it.write(bytes) }
+        if (!temp.renameTo(file)) throw IOException("Could not replace cover")
+        updated.add(payload.copy(hash = response.hash))
+      } finally {
+        if (temp.exists() && !temp.delete()) Timber.w("Could not remove temporary cover")
       }
+    } catch (e: IOException) {
+      Timber.e(e, "Could not save cover for $payload")
     }
   }
 
@@ -107,22 +110,7 @@ class CoverCache(
     }
   }
 
-  private fun cacheAlbumCover(
-    payload: AlbumCover,
-    cover: String,
-    updated: MutableList<AlbumCover>,
-    hash: String
-  ): Result<Boolean> = runCatching {
-    val file = File(cache, payload.key())
-    val decodeBase64 = cover.decodeBase64()
-    if (decodeBase64 != null) {
-      Timber.v("saving cover for $payload -> ${file.path}")
-      file.sink().buffer().use { sink -> sink.write(decodeBase64) }
-    }
-    updated.add(payload.copy(hash = hash))
-  }
+  private fun AlbumCover.toRequest(): ArtworkRequest = ArtworkRequest(artist, album, hash)
 
-  private fun AlbumCover.toDto(): AlbumCoverDto = AlbumCoverDto(artist, album, hash)
-
-  private fun AlbumCoverDto.toAlbumCover(): AlbumCover = AlbumCover(artist, album, hash)
+  private fun ArtworkRequest.toAlbumCover(): AlbumCover = AlbumCover(artist, album, hash)
 }

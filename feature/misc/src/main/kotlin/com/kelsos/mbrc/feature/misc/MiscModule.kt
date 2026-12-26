@@ -16,7 +16,7 @@ import org.koin.dsl.module
  *
  * Required dependencies from other modules:
  * - LogHelper from core/common module
- * - OutputApi from core/networking module
+ * - Outputs from core/common module
  * - ChangelogResourceProvider from app module (provides changelog resource ID)
  * - SettingsManager from settings module
  */

@@ -1,6 +1,7 @@
 package com.kelsos.mbrc.feature.content.radio
 
 import androidx.paging.PagingData
+import com.kelsos.mbrc.core.common.catalog.ContentCatalog
 import com.kelsos.mbrc.core.common.data.Progress
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
 import com.kelsos.mbrc.core.common.utilities.epoch
@@ -8,7 +9,6 @@ import com.kelsos.mbrc.core.data.paged
 import com.kelsos.mbrc.core.data.radio.RadioRepository
 import com.kelsos.mbrc.core.data.radio.RadioStation
 import com.kelsos.mbrc.core.data.radio.RadioStationDao
-import com.kelsos.mbrc.core.networking.api.ContentApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.sync.Mutex
@@ -17,7 +17,7 @@ import kotlinx.coroutines.withContext
 
 class RadioRepositoryImpl(
   private val dao: RadioStationDao,
-  private val contentApi: ContentApi,
+  private val contentCatalog: ContentCatalog,
   private val dispatchers: AppCoroutineDispatchers
 ) : RadioRepository {
   private val refreshMutex = Mutex()
@@ -41,7 +41,7 @@ class RadioRepositoryImpl(
   private suspend fun fetchAndPrune(progress: Progress?) {
     withContext(dispatchers.network) {
       val added = withContext(dispatchers.database) { dao.nextRefreshMarker(epoch()) }
-      val allPages = contentApi.getRadioStations(progress)
+      val allPages = contentCatalog.getRadioStations(progress)
       allPages
         .onCompletion { cause ->
           if (cause == null) {

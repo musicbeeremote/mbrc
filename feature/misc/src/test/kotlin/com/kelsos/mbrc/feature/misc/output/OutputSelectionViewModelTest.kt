@@ -2,10 +2,12 @@ package com.kelsos.mbrc.feature.misc.output
 
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.catalog.OutputDevices
 import com.kelsos.mbrc.core.common.test.testDispatcher
 import com.kelsos.mbrc.core.common.test.testDispatcherModule
 import com.kelsos.mbrc.core.common.utilities.AppError
 import com.kelsos.mbrc.core.common.utilities.Outcome
+import com.kelsos.mbrc.core.networking.LegacyOutputs
 import com.kelsos.mbrc.core.networking.MalformedReplyException
 import com.kelsos.mbrc.core.networking.NoDefaultConnectionException
 import com.kelsos.mbrc.core.networking.api.OutputApi
@@ -49,7 +51,7 @@ class OutputSelectionViewModelTest : KoinTest {
     startKoin { modules(listOf(testModule, testDispatcherModule)) }
 
     viewModel = OutputSelectionViewModel(
-      outputApi = outputApi,
+      outputs = LegacyOutputs(outputApi),
       dispatchers = org.koin.java.KoinJavaComponent.get(
         com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers::class.java
       )
@@ -92,11 +94,11 @@ class OutputSelectionViewModelTest : KoinTest {
       viewModel.reload()
       advanceUntilIdle()
 
-      assertThat(viewModel.state.value).isEqualTo(Outcome.Success(OutputResponse()))
+      assertThat(viewModel.state.value).isEqualTo(Outcome.Success(OutputDevices()))
       viewModel.reload()
       assertThat(viewModel.state.value).isNull()
       advanceUntilIdle()
-      assertThat(viewModel.state.value).isEqualTo(Outcome.Success(OutputResponse()))
+      assertThat(viewModel.state.value).isEqualTo(Outcome.Success(OutputDevices()))
     }
 
   @Test

@@ -1,12 +1,11 @@
 package com.kelsos.mbrc.feature.library
 
 import androidx.lifecycle.viewModelScope
+import com.kelsos.mbrc.core.common.catalog.CatalogControls
 import com.kelsos.mbrc.core.common.mvvm.BaseViewModel
 import com.kelsos.mbrc.core.common.settings.LibrarySettings
 import com.kelsos.mbrc.core.common.state.ConnectionStateFlow
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
-import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
-import com.kelsos.mbrc.core.networking.protocol.usecases.playAllLibrary
 import com.kelsos.mbrc.feature.library.domain.LibrarySyncProgress
 import com.kelsos.mbrc.feature.library.domain.LibrarySyncUseCase
 import com.kelsos.mbrc.feature.library.domain.LibrarySyncWorkHandler
@@ -23,7 +22,7 @@ class LibraryViewModel(
   private val librarySyncUseCase: LibrarySyncUseCase,
   private val librarySettings: LibrarySettings,
   private val connectionStateFlow: ConnectionStateFlow,
-  private val userActionUseCase: UserActionUseCase,
+  private val controls: CatalogControls,
   private val dispatchers: AppCoroutineDispatchers
 ) : BaseViewModel<LibraryUiEvent>() {
   // Cache flows to prevent creating new instances on every access
@@ -69,7 +68,7 @@ class LibraryViewModel(
         return@launch
       }
       try {
-        userActionUseCase.playAllLibrary(shuffle)
+        controls.playAll(shuffle)
         emit(LibraryUiEvent.PlayAllSuccess)
       } catch (e: IOException) {
         Timber.e(e)

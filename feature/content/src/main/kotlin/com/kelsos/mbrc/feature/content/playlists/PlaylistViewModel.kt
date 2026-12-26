@@ -2,14 +2,13 @@ package com.kelsos.mbrc.feature.content.playlists
 
 import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
+import com.kelsos.mbrc.core.common.catalog.CatalogControls
+import com.kelsos.mbrc.core.common.catalog.PlaylistId
 import com.kelsos.mbrc.core.common.mvvm.BaseViewModel
 import com.kelsos.mbrc.core.common.mvvm.UiMessageBase
 import com.kelsos.mbrc.core.common.state.ConnectionStateFlow
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
 import com.kelsos.mbrc.core.data.playlist.PlaylistRepository
-import com.kelsos.mbrc.core.networking.protocol.base.Protocol
-import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
-import com.kelsos.mbrc.core.networking.protocol.usecases.performUserAction
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,7 +41,7 @@ class PlaylistActions(
   private val scope: CoroutineScope,
   private val dispatchers: AppCoroutineDispatchers,
   private val repository: PlaylistRepository,
-  private val userActionUseCase: UserActionUseCase,
+  private val controls: CatalogControls,
   private val connectionStateFlow: ConnectionStateFlow,
   private val emit: suspend (uiMessage: PlaylistUiMessages) -> Unit,
   private val getCurrentPath: () -> String,
@@ -55,7 +54,7 @@ class PlaylistActions(
           PlaylistUiMessages.NetworkUnavailable
         } else {
           try {
-            userActionUseCase.performUserAction(Protocol.PlaylistPlay, url)
+            controls.playPlaylist(PlaylistId(url))
             return@launch // Don't emit anything on success for play action
           } catch (e: IOException) {
             Timber.e(e)
@@ -111,7 +110,7 @@ class PlaylistActions(
 class PlaylistViewModel(
   repository: PlaylistRepository,
   dispatchers: AppCoroutineDispatchers,
-  userActionsUseCase: UserActionUseCase,
+  controls: CatalogControls,
   connectionStateFlow: ConnectionStateFlow
 ) : BaseViewModel<PlaylistUiMessages>() {
 
@@ -128,7 +127,7 @@ class PlaylistViewModel(
       scope = viewModelScope,
       dispatchers = dispatchers,
       repository = repository,
-      userActionUseCase = userActionsUseCase,
+      controls = controls,
       connectionStateFlow = connectionStateFlow,
       emit = this::emit,
       getCurrentPath = { _currentPath.value },
