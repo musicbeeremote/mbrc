@@ -1,15 +1,33 @@
 package com.kelsos.mbrc
 
+import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.settings.ChangeLogChecker
 import com.kelsos.mbrc.core.common.state.AppStatePublisher
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
 import com.kelsos.mbrc.core.common.state.ClientObservation
 import com.kelsos.mbrc.core.common.state.ConnectionStatePublisher
 import com.kelsos.mbrc.core.common.state.PlayerObservation
+import com.kelsos.mbrc.core.common.state.PlayerState
+import com.kelsos.mbrc.core.common.state.PlayerStatusModel
 import com.kelsos.mbrc.core.networking.ClientConnectionManager
 import com.kelsos.mbrc.core.networking.client.MessageQueue
+import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
+import com.kelsos.mbrc.core.networking.protocol.usecases.VolumeModifyUseCase
+import com.kelsos.mbrc.feature.playback.player.PlayerViewModel
+import com.kelsos.mbrc.feature.settings.domain.SettingsManager
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.job
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.Test
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
@@ -44,6 +62,52 @@ class PlayerObservationTest {
         }
       }
     } finally {
+      application.close()
+    }
+  }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun `player observes pause and track replacement`() = runTest {
+    val dependencies = module {
+      single<ChangeLogChecker> { mockk(relaxed = true) }
+      single<UserActionUseCase> { mockk() }
+      single<VolumeModifyUseCase> { mockk() }
+      single<SettingsManager> {
+        mockk {
+          every { showRatingOnPlayerFlow } returns flowOf(false)
+          every { showAlbumArtistFlow } returns flowOf(false)
+        }
+      }
+    }
+    val application = koinApplication { modules(appModule, dependencies) }
+    Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+    try {
+      val state = application.koin.get<AppStatePublisher>()
+      val player = application.koin.get<PlayerViewModel>()
+      try {
+        player.playingTrack.test {
+          assertThat(awaitItem().title).isEmpty()
+          val first = BasicTrackInfo(title = "First", coverUrl = "fixture://first")
+          state.updatePlayingTrack(first)
+          assertThat(awaitItem()).isEqualTo(first)
+          player.playbackState.test {
+            awaitItem()
+            state.updatePlayerStatus(PlayerStatusModel(state = PlayerState.Playing))
+            assertThat(awaitItem().playerState).isEqualTo(PlayerState.Playing)
+            state.updatePlayerStatus(PlayerStatusModel(state = PlayerState.Paused))
+            assertThat(awaitItem().playerState).isEqualTo(PlayerState.Paused)
+            assertThat(player.playingTrack.value).isEqualTo(first)
+          }
+          val second = BasicTrackInfo(title = "Second")
+          state.updatePlayingTrack(second)
+          assertThat(awaitItem()).isEqualTo(second)
+        }
+      } finally {
+        player.viewModelScope.coroutineContext.job.cancelAndJoin()
+      }
+    } finally {
+      Dispatchers.resetMain()
       application.close()
     }
   }
