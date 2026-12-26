@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import com.kelsos.mbrc.core.common.playback.PlaybackCommand
 import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
 import com.kelsos.mbrc.core.common.state.AppStateFlow
@@ -20,6 +21,7 @@ import com.kelsos.mbrc.core.common.test.testDispatcher
 import com.kelsos.mbrc.core.common.test.testDispatchers
 import com.kelsos.mbrc.service.mediasession.RemotePlayer.Companion.POSITION_DRIFT_TOLERANCE_MS
 import com.kelsos.mbrc.service.mediasession.RemotePlayer.Companion.departsFrom
+import io.mockk.coVerifySequence
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -60,6 +62,55 @@ class RemotePlayerTest {
       testDispatchers,
       scope
     )
+  }
+
+  @Test
+  fun `media session shuffle uses the requested mode in both directions`() =
+    runTest(testDispatcher) {
+      val player = player(backgroundScope)
+      runCurrent()
+      player.shuffleModeEnabled = true
+      runCurrent()
+      status.value = status.value.copy(shuffle = ShuffleMode.Shuffle)
+      runCurrent()
+      player.shuffleModeEnabled = false
+      runCurrent()
+      coVerifySequence {
+        controls.setShuffle(ShuffleMode.Shuffle)
+        controls.setShuffle(ShuffleMode.Off)
+      }
+    }
+
+  @Test
+  fun `media session transport and seek never add a seek on skip`() = runTest(testDispatcher) {
+    status.value = PlayerStatusModel(state = PlayerState.Paused)
+    position.value = PlayingPosition(current = 1_000, total = 90_000)
+    val player = player(backgroundScope)
+    runCurrent()
+    player.play()
+    runCurrent()
+    status.value = status.value.copy(state = PlayerState.Playing)
+    runCurrent()
+    player.pause()
+    runCurrent()
+    player.seekToNextMediaItem()
+    runCurrent()
+    player.seekToPreviousMediaItem()
+    runCurrent()
+    advanceTimeBy(150)
+    player.seekTo(12_000)
+    runCurrent()
+    advanceTimeBy(150)
+    player.stop()
+    runCurrent()
+    coVerifySequence {
+      controls.send(PlaybackCommand.Play)
+      controls.send(PlaybackCommand.Pause)
+      controls.send(PlaybackCommand.Next)
+      controls.send(PlaybackCommand.Previous)
+      controls.seek(12_000)
+      controls.send(PlaybackCommand.Stop)
+    }
   }
 
   @Test

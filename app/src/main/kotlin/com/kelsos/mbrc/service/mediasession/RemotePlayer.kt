@@ -266,13 +266,7 @@ class RemotePlayer(
   override fun handleSetShuffleModeEnabled(shuffleModeEnabled: Boolean): ListenableFuture<*> {
     Timber.d("received shuffle mode enabled: $shuffleModeEnabled")
     return dispatch {
-      val mode =
-        if (shuffleModeEnabled) {
-          ShuffleMode.Off
-        } else {
-          ShuffleMode.Shuffle
-        }
-      controls.setShuffle(mode)
+      controls.setShuffle(if (shuffleModeEnabled) ShuffleMode.Shuffle else ShuffleMode.Off)
     }
   }
 
