@@ -30,7 +30,7 @@ See the plugin [handshake assertions](https://github.com/musicbeeremote/mbrc-plu
 
 Run `./gradlew :core:networking:testDebugUnitTest` for the networking baseline and `./gradlew testAll` for feature coverage. Use the repository's offline verifier where required. For a second client, subclass PlaybackContract and provide its Session adapter. Keep protocol assertions inside the adapter. Drive actual application intents and observe StateFlow. A test peer must confirm a command only after checking its count and arguments.
 
-To reproduce the negative control, temporarily omit the call to controls.pause() in the test adapter, then call it twice instead. The same pause scenario must report a missing and an unexpected command respectively. Restore the single call before the normal run.
+To reproduce the negative control, temporarily omit the call to `client.send(PlaybackCommand.Pause)` in the test adapter, then call it twice instead. The same pause scenario must report a missing and an unexpected command respectively. Restore the single call before the normal run.
 
 ## Acceptance checklist
 
@@ -44,7 +44,7 @@ The 27 rows follow #451. The test column identifies automated coverage of the re
 | Keepalive | MessageHandlerTest, SocketActivityCheckerTest | Suspend Wi-Fi to test actual device power management. |
 | Refusal and unknown messages | V4PlaybackContractTest, MessageHandlerTest | Check a denied host and visible error because the fixture injects the refusal. |
 | Player state | PlayerStatusActionsTest, V4PlaybackContractTest | Check player, Media3 and widget agreement after background resume. |
-| Transport controls | MediaIntentHandlerTest, MiniControlViewModelTest, V4PlaybackContractTest | Exercise notification, headset and widget actions once each to check Android routing. |
+| Transport controls | LegacyPlaybackControlsTest, MediaIntentHandlerTest, MiniControlViewModelTest, V4PlaybackContractTest | Exercise notification, headset and widget actions once each to check Android routing. |
 | Next and previous | UpdateNowPlayingTrackTest, MediaIntentHandlerTest | Repeat the same file twice and verify MusicBee advances to the correct occurrence. |
 | Volume and mute | V4PlaybackContractTest, VolumeModifyUseCaseImplTest, RemotePlayerTest | Check hardware keys, sliders and muted playback at low volume because routing and unmute depend on the host. |
 | Shuffle and repeat | PlayerStatusActionsTest, PlayerViewModelTest | Check delayed AutoDJ transitions against MusicBee. |
@@ -55,7 +55,7 @@ The 27 rows follow #451. The test column identifies automated coverage of the re
 | Details | UpdateNowPlayingDetailsTest | Change track while details load to check real host timing. |
 | Lyrics | UpdateLyricsTest, LyricsViewModelTest | Check delayed and absent lyrics from a live provider. |
 | Artwork | RequestManagerHandshakeTest, CoverHandlerImplTest | Check actual image decoding and delayed stream art in notifications. |
-| Ratings | V4PlaybackContractTest, RatingDialogViewModelTest, UpdateRatingTest | Verify bomb, half stars and clear after reloading the file because the fake has no tag store. |
+| Ratings | LegacyPlaybackControlsTest, V4PlaybackContractTest, RatingDialogViewModelTest, UpdateRatingTest | Verify bomb, half stars and clear after reloading the file because the fake has no tag store. |
 | Last.fm feedback | V4PlaybackContractTest, UpdateLfmRatingTest, PlayerViewModelTest | With a test account check love, ban and undo independently of stars. |
 | Queue listing and changes | NowPlayingRepositoryTest, NowPlayingViewModelTest | Confirm shuffle order and current highlight with duplicates in MusicBee. |
 | Queue play, move and remove | V4PlaybackContractTest, NowPlayingViewModelTest, SelfMutationTrackerTest | Edit a filtered queue and verify desktop ordering after moves in both directions. |

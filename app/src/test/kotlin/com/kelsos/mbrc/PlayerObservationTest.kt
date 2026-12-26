@@ -3,6 +3,7 @@ package com.kelsos.mbrc
 import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.playback.PlaybackCommand
 import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
 import com.kelsos.mbrc.core.common.settings.ChangeLogChecker
@@ -15,9 +16,12 @@ import com.kelsos.mbrc.core.common.state.PlayerState
 import com.kelsos.mbrc.core.common.state.PlayerStatusModel
 import com.kelsos.mbrc.core.networking.ClientConnectionManager
 import com.kelsos.mbrc.core.networking.client.MessageQueue
+import com.kelsos.mbrc.core.networking.client.SocketMessage
 import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
 import com.kelsos.mbrc.feature.playback.player.PlayerViewModel
 import com.kelsos.mbrc.feature.settings.domain.SettingsManager
+import com.kelsos.mbrc.utils.testDispatcher
+import com.kelsos.mbrc.utils.testDispatcherModule
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +31,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.job
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Test
@@ -67,6 +72,37 @@ class PlayerObservationTest {
       application.close()
     }
   }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun `recreating the app graph routes each action only to its own queue`() =
+    runTest(testDispatcher) {
+      val first = koinApplication { modules(appModule, testDispatcherModule) }
+      val oldQueue = first.koin.get<MessageQueue>()
+      oldQueue.messages.test {
+        try {
+          first.koin.get<PlaybackControls>().enqueue(PlaybackCommand.Play)
+          runCurrent()
+          assertThat(awaitItem()).isEqualTo(SocketMessage("playerplay", true))
+        } finally {
+          first.close()
+        }
+        val second = koinApplication { modules(appModule, testDispatcherModule) }
+        try {
+          val newQueue = second.koin.get<MessageQueue>()
+          assertThat(newQueue).isNotSameInstanceAs(oldQueue)
+          newQueue.messages.test {
+            second.koin.get<PlaybackControls>().enqueue(PlaybackCommand.Pause)
+            runCurrent()
+            assertThat(awaitItem()).isEqualTo(SocketMessage("playerpause", true))
+            expectNoEvents()
+          }
+          expectNoEvents()
+        } finally {
+          second.close()
+        }
+      }
+    }
 
   @OptIn(ExperimentalCoroutinesApi::class)
   @Test

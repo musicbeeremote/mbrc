@@ -12,6 +12,7 @@ import com.kelsos.mbrc.core.common.state.PlayerState
 import com.kelsos.mbrc.core.common.state.PlayingPosition
 import com.kelsos.mbrc.core.common.state.Repeat
 import com.kelsos.mbrc.core.common.state.ShuffleMode
+import com.kelsos.mbrc.core.common.state.StarRating
 import com.kelsos.mbrc.core.common.state.TrackInfo
 import com.kelsos.mbrc.core.common.state.TrackRating
 import com.kelsos.mbrc.core.ui.compose.DynamicScreenScaffold
@@ -35,8 +36,8 @@ private object PreviewPlayerActions : IPlayerActions {
   override val mute: () -> Unit = {}
   override val changeVolume: (Int) -> Unit = {}
   override val seek: (Int) -> Unit = {}
-  override val toggleFavorite: (Boolean, Boolean) -> Unit = { _, _ -> }
-  override val toggleBan: (Boolean, Boolean) -> Unit = { _, _ -> }
+  override val toggleFavorite: (LfmRating) -> Unit = {}
+  override val toggleBan: (LfmRating) -> Unit = {}
   override val toggleScrobbling: () -> Unit = {}
 }
 
@@ -976,25 +977,25 @@ private fun sampleStreamTrack() = BasicTrackInfo(
 
 private fun sampleNormalRating() = TrackRating(
   lfmRating = LfmRating.Normal,
-  rating = 4f
+  stars = StarRating.Stars(4f)
 )
 
 private fun sampleLovedRating() = TrackRating(
   lfmRating = LfmRating.Loved,
-  rating = 5f
+  stars = StarRating.Stars(5f)
 )
 
 private fun sampleBombRating() = TrackRating(
   lfmRating = LfmRating.Normal,
-  rating = 0f
+  stars = StarRating.Bomb
 )
 
 private fun sampleHalfStarRating() = TrackRating(
   lfmRating = LfmRating.Normal,
-  rating = 3.5f
+  stars = StarRating.Stars(3.5f)
 )
 
 private fun sampleUnratedRating() = TrackRating(
   lfmRating = LfmRating.Normal,
-  rating = null
+  stars = StarRating.Unrated
 )

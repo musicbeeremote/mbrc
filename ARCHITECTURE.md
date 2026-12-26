@@ -72,11 +72,14 @@ Global application state is managed through dedicated StateFlow holders:
 
 The player reads status, current track, position, rating and details through `PlayerObservation`. `ClientObservation` adds connection state. Koin binds both to one `LegacyClient` in `core/networking`. It exposes the existing publishers’ StateFlows directly. Collecting them starts no connection, command pump or additional state cache. The service and widgets keep their existing dependencies.
 
+The same client provides `PlaybackControls` for player, lyrics, mini controls and Android media actions. Suspending callers use `send`. Receivers use `enqueue` to submit to the existing outgoing queue. The V4 adapter resolves the command handler on first use and maps feedback changes to the required sequence. Switching directly between love and ban sends a clear followed by the new mark. Volume buttons and sliders share the existing `VolumeModifyUseCase` singleton.
+
+`TrackRating.stars` is unavailable until a rating arrives. An explicit clear produces `StarRating.Unrated`, zero produces `Bomb`, and `Stars` accepts half-star increments through five. Last.fm feedback is independent. V4 applies these actions to the current track and offers no track identity guard.
+
 ### Remaining V4 dependencies
 
 | Area | Networking imports still in use | Follow-up |
 | --- | --- | --- |
-| Player, mini controls and app media controls | `Protocol`, `UserActionUseCase`, volume and transport actions | #453 |
 | Playback queue and app adapters | `PlaybackApi`, `NowPlayingDto`, move requests, mutation tracking and queue actions | #454 |
 | Library, playlists and radio | `LibraryApi`, `QueueApi`, `ContentApi`, artwork and catalog DTOs, play and queue actions | #454 |
 | Output picker | `OutputApi`, `OutputResponse` and connection errors | #454 |

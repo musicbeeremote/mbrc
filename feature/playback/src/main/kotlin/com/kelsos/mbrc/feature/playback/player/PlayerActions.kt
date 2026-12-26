@@ -25,8 +25,8 @@ interface IPlayerActions {
   val mute: () -> Unit
   val changeVolume: (Int) -> Unit
   val seek: (Int) -> Unit
-  val toggleFavorite: (isFavorite: Boolean, isBanned: Boolean) -> Unit
-  val toggleBan: (isBanned: Boolean, isFavorite: Boolean) -> Unit
+  val toggleFavorite: (LfmRating) -> Unit
+  val toggleBan: (LfmRating) -> Unit
   val toggleScrobbling: () -> Unit
 }
 
@@ -51,24 +51,14 @@ class PlayerActions(
     scope.launch { progressRelay.emit(position) }
   }
 
-  override val toggleFavorite: (Boolean, Boolean) -> Unit = { loved, banned ->
-    toggleFeedback(loved, banned, LfmRating.Loved)
-  }
-
-  override val toggleBan: (Boolean, Boolean) -> Unit = { banned, loved ->
-    toggleFeedback(loved, banned, LfmRating.Banned)
-  }
+  override val toggleFavorite: (LfmRating) -> Unit = { toggleFeedback(it, LfmRating.Loved) }
+  override val toggleBan: (LfmRating) -> Unit = { toggleFeedback(it, LfmRating.Banned) }
 
   private fun action(command: PlaybackCommand): () -> Unit = {
     scope.launch { controls.send(command) }
   }
 
-  private fun toggleFeedback(loved: Boolean, banned: Boolean, mark: LfmRating) {
-    val current = when {
-      loved -> LfmRating.Loved
-      banned -> LfmRating.Banned
-      else -> LfmRating.Normal
-    }
+  private fun toggleFeedback(current: LfmRating, mark: LfmRating) {
     val target = if (current == mark) LfmRating.Normal else mark
     scope.launch { controls.setFeedback(current, target) }
   }

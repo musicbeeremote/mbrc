@@ -407,7 +407,7 @@ class PlayerViewModelTest : KoinTest {
 
   @Test
   fun `toggleFavorite when normal should set to loved`() = runTest(testDispatcher) {
-    viewModel.actions.toggleFavorite(false, false)
+    viewModel.actions.toggleFavorite(LfmRating.Normal)
     advanceUntilIdle()
 
     coVerify {
@@ -422,7 +422,7 @@ class PlayerViewModelTest : KoinTest {
 
   @Test
   fun `toggleFavorite when already loved should toggle to normal`() = runTest(testDispatcher) {
-    viewModel.actions.toggleFavorite(true, false)
+    viewModel.actions.toggleFavorite(LfmRating.Loved)
     advanceUntilIdle()
 
     coVerify {
@@ -435,7 +435,7 @@ class PlayerViewModelTest : KoinTest {
   @Test
   fun `toggleFavorite when banned should first toggle then set to loved`() =
     runTest(testDispatcher) {
-      viewModel.actions.toggleFavorite(false, true)
+      viewModel.actions.toggleFavorite(LfmRating.Banned)
       advanceUntilIdle()
 
       coVerify(ordering = io.mockk.Ordering.ORDERED) {
@@ -453,7 +453,7 @@ class PlayerViewModelTest : KoinTest {
 
   @Test
   fun `toggleBan when normal should set to banned`() = runTest(testDispatcher) {
-    viewModel.actions.toggleBan(false, false)
+    viewModel.actions.toggleBan(LfmRating.Normal)
     advanceUntilIdle()
 
     coVerify {
@@ -468,7 +468,7 @@ class PlayerViewModelTest : KoinTest {
 
   @Test
   fun `toggleBan when already banned should toggle to normal`() = runTest(testDispatcher) {
-    viewModel.actions.toggleBan(true, false)
+    viewModel.actions.toggleBan(LfmRating.Banned)
     advanceUntilIdle()
 
     coVerify {
@@ -480,7 +480,7 @@ class PlayerViewModelTest : KoinTest {
 
   @Test
   fun `toggleBan when loved should first toggle then set to banned`() = runTest(testDispatcher) {
-    viewModel.actions.toggleBan(false, true)
+    viewModel.actions.toggleBan(LfmRating.Loved)
     advanceUntilIdle()
 
     coVerify(ordering = io.mockk.Ordering.ORDERED) {

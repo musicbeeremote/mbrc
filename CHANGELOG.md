@@ -18,6 +18,7 @@ Changelog
 - Library tracks without an artist now show their album artist and sort by it. Play Artist on such a track plays that album artist.
 
 ### Fixed
+- Turning shuffle on or off from Android media controls now sets the requested mode in MusicBee.
 - Rapid volume button presses now add up correctly. Both the Android and in-app sliders accept repeated selections, and delayed slider updates no longer undo button presses.
 - When MusicBee is muted, volume down keeps it muted. Volume up starts at one step above zero instead of restoring the previous volume.
 - Scan now checks that MusicBee answers before saving a connection. If the advertised address fails, the app tries the address that sent the reply.
