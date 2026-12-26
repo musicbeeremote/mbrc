@@ -14,6 +14,7 @@ import androidx.media3.common.util.UnstableApi
 import com.google.common.util.concurrent.Futures.immediateVoidFuture
 import com.google.common.util.concurrent.ListenableFuture
 import com.kelsos.mbrc.R
+import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
 import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.PlayerState
 import com.kelsos.mbrc.core.common.state.PlayingPosition
@@ -23,7 +24,6 @@ import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
 import com.kelsos.mbrc.core.networking.protocol.actions.UserAction
 import com.kelsos.mbrc.core.networking.protocol.base.Protocol
 import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
-import com.kelsos.mbrc.core.networking.protocol.usecases.VolumeModifyUseCase
 import com.kelsos.mbrc.core.networking.protocol.usecases.next
 import com.kelsos.mbrc.core.networking.protocol.usecases.pause
 import com.kelsos.mbrc.core.networking.protocol.usecases.performUserAction

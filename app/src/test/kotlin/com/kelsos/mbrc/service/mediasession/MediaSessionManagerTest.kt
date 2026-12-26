@@ -4,10 +4,10 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
 import com.kelsos.mbrc.core.common.state.AppState
 import com.kelsos.mbrc.core.common.test.testDispatchers
 import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
-import com.kelsos.mbrc.core.networking.protocol.usecases.VolumeModifyUseCase
 import io.mockk.mockk
 import kotlinx.coroutines.isActive
 import org.junit.After

@@ -3,6 +3,8 @@ package com.kelsos.mbrc.core.networking
 import android.app.Application
 import android.net.ConnectivityManager
 import android.net.nsd.NsdManager
+import com.kelsos.mbrc.core.common.playback.PlaybackControls
+import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
 import com.kelsos.mbrc.core.common.state.ClientObservation
 import com.kelsos.mbrc.core.common.state.PlayerObservation
 import com.kelsos.mbrc.core.networking.api.ContentApi
@@ -66,7 +68,6 @@ import com.kelsos.mbrc.core.networking.protocol.usecases.CommandFactory
 import com.kelsos.mbrc.core.networking.protocol.usecases.CommandFactoryImpl
 import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
 import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCaseImpl
-import com.kelsos.mbrc.core.networking.protocol.usecases.VolumeModifyUseCase
 import com.kelsos.mbrc.core.networking.protocol.usecases.VolumeModifyUseCaseImpl
 import java.net.Inet4Address
 import java.net.MulticastSocket
@@ -100,9 +101,11 @@ val networkingModule = module {
   singleOf(::SerializationAdapterImpl) { bind<SerializationAdapter>() }
   singleOf(::DeserializationAdapterImpl) { bind<DeserializationAdapter>() }
 
+  single { LegacyPlaybackControls { get() } }
   singleOf(::LegacyClient) {
     bind<PlayerObservation>()
     bind<ClientObservation>()
+    bind<PlaybackControls>()
   }
 
   // Core networking
