@@ -101,7 +101,8 @@ val networkingModule = module {
   singleOf(::SerializationAdapterImpl) { bind<SerializationAdapter>() }
   singleOf(::DeserializationAdapterImpl) { bind<DeserializationAdapter>() }
 
-  single { LegacyPlaybackControls { get() } }
+  single<PlaybackActionProvider> { PlaybackActionProvider { get<UserActionUseCase>() } }
+  singleOf(::LegacyPlaybackControls)
   singleOf(::LegacyClient) {
     bind<PlayerObservation>()
     bind<ClientObservation>()

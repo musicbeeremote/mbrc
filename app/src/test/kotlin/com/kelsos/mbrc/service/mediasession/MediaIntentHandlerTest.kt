@@ -5,6 +5,7 @@ import android.view.KeyEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
+import com.kelsos.mbrc.core.networking.LegacyPlaybackControls
 import com.kelsos.mbrc.core.networking.protocol.actions.UserAction
 import com.kelsos.mbrc.core.networking.protocol.base.Protocol
 import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
@@ -37,7 +38,10 @@ class MediaIntentHandlerTest {
       every { tryDecrease() } just Runs
       every { setMute() } just Runs
     }
-    mediaIntentHandler = MediaIntentHandler(userActionUseCase, volumeModifyUseCase)
+    mediaIntentHandler = MediaIntentHandler(
+      LegacyPlaybackControls { userActionUseCase },
+      volumeModifyUseCase
+    )
   }
 
   // region Null and invalid intent tests
@@ -234,7 +238,10 @@ class MediaIntentHandlerTest {
     val freshUserActionUseCase: UserActionUseCase = mockk {
       every { tryPerform(any()) } just Runs
     }
-    val freshHandler = MediaIntentHandler(freshUserActionUseCase, volumeModifyUseCase)
+    val freshHandler = MediaIntentHandler(
+      LegacyPlaybackControls { freshUserActionUseCase },
+      volumeModifyUseCase
+    )
 
     // Single click on fresh handler (simulating click after timeout from previous)
     val intent = createMediaButtonIntent(KeyEvent.KEYCODE_HEADSETHOOK)

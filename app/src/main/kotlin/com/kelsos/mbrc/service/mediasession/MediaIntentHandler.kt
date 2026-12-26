@@ -2,13 +2,12 @@ package com.kelsos.mbrc.service.mediasession
 
 import android.content.Intent
 import android.view.KeyEvent
+import com.kelsos.mbrc.core.common.playback.PlaybackCommand
+import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
-import com.kelsos.mbrc.core.networking.protocol.actions.UserAction
-import com.kelsos.mbrc.core.networking.protocol.base.Protocol
-import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
 
 class MediaIntentHandler(
-  private val userActionUseCase: UserActionUseCase,
+  private val controls: PlaybackControls,
   private val volumeModifyUseCase: VolumeModifyUseCase
 ) {
   private var previousClick: Long = 0
@@ -31,10 +30,10 @@ class MediaIntentHandler(
   private fun detectDoubleClick(): Boolean {
     val currentClick = System.currentTimeMillis()
     if (currentClick - previousClick < DOUBLE_CLICK_INTERVAL) {
-      return postAction(UserAction(Protocol.PlayerNext, true))
+      return postAction(PlaybackCommand.Next)
     }
     previousClick = currentClick
-    return postAction(UserAction(Protocol.PlayerPlayPause, true))
+    return postAction(PlaybackCommand.PlayPause)
   }
 
   fun handleMediaIntent(mediaIntent: Intent?): Boolean {
@@ -46,17 +45,17 @@ class MediaIntentHandler(
     return when (event.keyCode) {
       KeyEvent.KEYCODE_HEADSETHOOK -> detectDoubleClick()
 
-      KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> postAction(UserAction(Protocol.PlayerPlayPause, true))
+      KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> postAction(PlaybackCommand.PlayPause)
 
-      KeyEvent.KEYCODE_MEDIA_PLAY -> postAction(UserAction(Protocol.PlayerPlay, true))
+      KeyEvent.KEYCODE_MEDIA_PLAY -> postAction(PlaybackCommand.Play)
 
-      KeyEvent.KEYCODE_MEDIA_PAUSE -> postAction(UserAction(Protocol.PlayerPause, true))
+      KeyEvent.KEYCODE_MEDIA_PAUSE -> postAction(PlaybackCommand.Pause)
 
-      KeyEvent.KEYCODE_MEDIA_STOP -> postAction(UserAction(Protocol.PlayerStop, true))
+      KeyEvent.KEYCODE_MEDIA_STOP -> postAction(PlaybackCommand.Stop)
 
-      KeyEvent.KEYCODE_MEDIA_NEXT -> postAction(UserAction(Protocol.PlayerNext, true))
+      KeyEvent.KEYCODE_MEDIA_NEXT -> postAction(PlaybackCommand.Next)
 
-      KeyEvent.KEYCODE_MEDIA_PREVIOUS -> postAction(UserAction(Protocol.PlayerPrevious, true))
+      KeyEvent.KEYCODE_MEDIA_PREVIOUS -> postAction(PlaybackCommand.Previous)
 
       KeyEvent.KEYCODE_VOLUME_UP -> {
         volumeModifyUseCase.tryIncrease()
@@ -77,8 +76,8 @@ class MediaIntentHandler(
     }
   }
 
-  private fun postAction(action: UserAction): Boolean {
-    userActionUseCase.tryPerform(action)
+  private fun postAction(action: PlaybackCommand): Boolean {
+    controls.enqueue(action)
     return true
   }
 

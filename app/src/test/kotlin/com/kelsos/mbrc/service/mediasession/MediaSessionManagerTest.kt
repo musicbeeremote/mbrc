@@ -4,10 +4,10 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
 import com.kelsos.mbrc.core.common.state.AppState
 import com.kelsos.mbrc.core.common.test.testDispatchers
-import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
 import io.mockk.mockk
 import kotlinx.coroutines.isActive
 import org.junit.After
@@ -34,7 +34,7 @@ class MediaSessionManagerTest {
   fun setUp() {
     manager = MediaSessionManager(
       context = context,
-      userActionUseCase = mockk<UserActionUseCase>(relaxed = true),
+      controls = mockk<PlaybackControls>(relaxed = true),
       volumeModifyUseCase = mockk<VolumeModifyUseCase>(relaxed = true),
       appState = AppState(),
       dispatchers = testDispatchers

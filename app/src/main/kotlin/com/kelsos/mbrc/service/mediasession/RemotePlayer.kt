@@ -14,6 +14,8 @@ import androidx.media3.common.util.UnstableApi
 import com.google.common.util.concurrent.Futures.immediateVoidFuture
 import com.google.common.util.concurrent.ListenableFuture
 import com.kelsos.mbrc.R
+import com.kelsos.mbrc.core.common.playback.PlaybackCommand
+import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
 import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.PlayerState
@@ -21,14 +23,6 @@ import com.kelsos.mbrc.core.common.state.PlayingPosition
 import com.kelsos.mbrc.core.common.state.ShuffleMode
 import com.kelsos.mbrc.core.common.state.orEmpty
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
-import com.kelsos.mbrc.core.networking.protocol.actions.UserAction
-import com.kelsos.mbrc.core.networking.protocol.base.Protocol
-import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
-import com.kelsos.mbrc.core.networking.protocol.usecases.next
-import com.kelsos.mbrc.core.networking.protocol.usecases.pause
-import com.kelsos.mbrc.core.networking.protocol.usecases.performUserAction
-import com.kelsos.mbrc.core.networking.protocol.usecases.play
-import com.kelsos.mbrc.core.networking.protocol.usecases.previous
 import com.kelsos.mbrc.core.platform.media.toMediaItem
 import com.kelsos.mbrc.core.platform.state.toPlayingTrack
 import kotlin.math.abs
@@ -51,7 +45,7 @@ import timber.log.Timber
 @OptIn(UnstableApi::class)
 class RemotePlayer(
   context: Context,
-  private val userActionUseCase: UserActionUseCase,
+  private val controls: PlaybackControls,
   private val volumeModifyUseCase: VolumeModifyUseCase,
   private val appState: AppStateFlow,
   private val dispatchers: AppCoroutineDispatchers,
@@ -85,7 +79,7 @@ class RemotePlayer(
 
     scope.launch(dispatchers.network) {
       seekRequests.throttled().collect {
-        userActionUseCase.performUserAction(Protocol.NowPlayingPosition, it)
+        controls.seek(it)
       }
     }
   }
@@ -236,11 +230,11 @@ class RemotePlayer(
       when (seekCommand) {
         COMMAND_SEEK_TO_PREVIOUS,
         COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM
-        -> userActionUseCase.previous()
+        -> controls.send(PlaybackCommand.Previous)
 
         COMMAND_SEEK_TO_NEXT,
         COMMAND_SEEK_TO_NEXT_MEDIA_ITEM
-        -> userActionUseCase.next()
+        -> controls.send(PlaybackCommand.Next)
 
         // Only a real seek carries a position. Skipping asks for the next track's default
         // position, which is MusicBee's to decide: forcing zero here would send a second command
@@ -262,9 +256,9 @@ class RemotePlayer(
     Timber.d("received play when ready: $playWhenReady")
     return dispatch {
       if (playWhenReady) {
-        userActionUseCase.play()
+        controls.send(PlaybackCommand.Play)
       } else {
-        userActionUseCase.pause()
+        controls.send(PlaybackCommand.Pause)
       }
     }
   }
@@ -274,16 +268,16 @@ class RemotePlayer(
     return dispatch {
       val mode =
         if (shuffleModeEnabled) {
-          ShuffleMode.OFF
+          ShuffleMode.Off
         } else {
-          ShuffleMode.SHUFFLE
+          ShuffleMode.Shuffle
         }
-      userActionUseCase.perform(UserAction(Protocol.PlayerShuffle, mode))
+      controls.setShuffle(mode)
     }
   }
 
   override fun handleStop(): ListenableFuture<*> = dispatch {
-    userActionUseCase.perform(UserAction(Protocol.PlayerStop, true))
+    controls.send(PlaybackCommand.Stop)
   }
 
   override fun handleSetDeviceVolume(deviceVolume: Int, flags: Int): ListenableFuture<*> {
