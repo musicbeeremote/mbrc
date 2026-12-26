@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 interface ConnectionStateFlow {
   val connection: StateFlow<ConnectionStatus>
   val isConnected: Boolean
+  val connectionGeneration: Long
 }
 
 /**
@@ -30,7 +31,13 @@ class ConnectionState : ConnectionStatePublisher {
   override val isConnected: Boolean
     get() = _connection.value is ConnectionStatus.Connected
 
+  @Volatile
+  override var connectionGeneration: Long = 0
+    private set
+
+  @Synchronized
   override fun updateConnection(connection: ConnectionStatus) {
+    if (!isConnected && connection is ConnectionStatus.Connected) connectionGeneration++
     _connection.value = connection
   }
 }

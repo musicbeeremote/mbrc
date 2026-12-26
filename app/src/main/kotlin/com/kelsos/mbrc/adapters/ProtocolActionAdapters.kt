@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.util.Base64
 import android.webkit.MimeTypeMap
 import androidx.core.net.toUri
+import com.kelsos.mbrc.core.common.catalog.PlaybackCatalog
 import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.AppStatePublisher
 import com.kelsos.mbrc.core.common.state.PlayerStatusModel
@@ -13,7 +14,6 @@ import com.kelsos.mbrc.core.common.state.TrackDetails
 import com.kelsos.mbrc.core.common.state.TrackInfo
 import com.kelsos.mbrc.core.common.state.TrackRating
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
-import com.kelsos.mbrc.core.networking.api.PlaybackApi
 import com.kelsos.mbrc.core.networking.protocol.SelfMutationTracker
 import com.kelsos.mbrc.core.networking.protocol.actions.CoverHandler
 import com.kelsos.mbrc.core.networking.protocol.actions.NowPlayingHandler
@@ -71,7 +71,7 @@ class PlayerStateHandlerImpl(private val appState: AppStatePublisher) : PlayerSt
  */
 class TrackChangeNotifierImpl(
   private val cache: PlayingTrackCache,
-  private val playbackApi: PlaybackApi,
+  private val playbackCatalog: PlaybackCatalog,
   private val appState: AppStatePublisher,
   private val dispatchers: AppCoroutineDispatchers
 ) : TrackChangeNotifier {
@@ -82,8 +82,8 @@ class TrackChangeNotifierImpl(
   override suspend fun requestTrackDetails() {
     withContext(dispatchers.network) {
       runCatching {
-        val details = playbackApi.getTrackDetails()
-        appState.updateTrackDetails(details.toTrackDetails())
+        val details = playbackCatalog.getTrackDetails()
+        appState.updateTrackDetails(details)
       }.onFailure { e ->
         Timber.v(e, "Failed to fetch track details")
       }
@@ -131,7 +131,7 @@ class PluginVersionHandlerImpl(private val pluginUpdateCheck: PluginUpdateCheckU
 class CoverHandlerImpl(
   app: Application,
   private val appState: AppStateFlow,
-  private val playbackApi: PlaybackApi,
+  private val playbackCatalog: PlaybackCatalog,
   private val dispatchers: AppCoroutineDispatchers
 ) : CoverHandler {
   private val filesDir = app.filesDir
@@ -141,7 +141,7 @@ class CoverHandlerImpl(
 
   override suspend fun fetchAndStoreCover(): String = withContext(dispatchers.network) {
     runCatching {
-      val cover = checkNotNull(playbackApi.getCover().cover) { "Cover payload had no cover data" }
+      val cover = checkNotNull(playbackCatalog.getCover()) { "Cover payload had no cover data" }
       storeCover(Base64.decode(cover, Base64.DEFAULT)).toUri().toString()
     }.getOrElse { error ->
       if (error is CancellationException) throw error

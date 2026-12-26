@@ -4,18 +4,23 @@ import androidx.paging.PagingData
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.catalog.QueueControls
 import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
+import com.kelsos.mbrc.core.common.state.ConnectionState
 import com.kelsos.mbrc.core.common.state.ConnectionStateFlow
+import com.kelsos.mbrc.core.common.state.ConnectionStatus
 import com.kelsos.mbrc.core.common.state.TrackInfo
 import com.kelsos.mbrc.core.common.test.testDispatcher
 import com.kelsos.mbrc.core.common.test.testDispatcherModule
 import com.kelsos.mbrc.core.data.nowplaying.NowPlaying
 import com.kelsos.mbrc.core.data.nowplaying.SearchResult
+import com.kelsos.mbrc.core.networking.LegacyQueueControls
 import com.kelsos.mbrc.core.networking.protocol.SelfMutationConfig
 import com.kelsos.mbrc.core.networking.protocol.SelfMutationTracker
 import com.kelsos.mbrc.core.networking.protocol.actions.UserAction
 import com.kelsos.mbrc.core.networking.protocol.base.Protocol
+import com.kelsos.mbrc.core.networking.protocol.payloads.NowPlayingMoveRequest
 import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -43,10 +48,11 @@ class NowPlayingViewModelTest : KoinTest {
     module {
       single<NowPlayingRepository> { mockk(relaxed = true) }
       single<MoveManager> { mockk(relaxed = true) }
+      single<QueueControls> { LegacyQueueControls(get(), get()) }
       single<UserActionUseCase> { mockk(relaxed = true) }
       single<ConnectionStateFlow> { mockk(relaxed = true) }
       single<AppStateFlow> { mockk(relaxed = true) }
-      single { SelfMutationTracker(clock = { 0L }, config = SelfMutationConfig()) }
+      single { SelfMutationTracker({ 0L }, SelfMutationConfig(), get()) }
       singleOf(::NowPlayingViewModel)
     }
 
@@ -319,7 +325,7 @@ class NowPlayingViewModelTest : KoinTest {
 
       // When & Then
       viewModel.events.test {
-        viewModel.actions.play(5)
+        viewModel.actions.play(4)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val event = awaitItem()
@@ -340,7 +346,7 @@ class NowPlayingViewModelTest : KoinTest {
 
       // When & Then
       viewModel.events.test {
-        viewModel.actions.play(5)
+        viewModel.actions.play(4)
         testDispatcher.scheduler.advanceUntilIdle()
 
         // Should not emit any events on successful play
@@ -363,7 +369,7 @@ class NowPlayingViewModelTest : KoinTest {
 
       // When & Then
       viewModel.events.test {
-        viewModel.actions.play(5)
+        viewModel.actions.play(4)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val event = awaitItem()
@@ -593,10 +599,11 @@ class NowPlayingViewModelTest : KoinTest {
       val realModule = module {
         single<NowPlayingRepository> { mockk(relaxed = true) }
         single<MoveManager> { realMoveManager }
+        single<QueueControls> { LegacyQueueControls(get(), get()) }
         single<UserActionUseCase> { mockk(relaxed = true) }
         single<ConnectionStateFlow> { mockk(relaxed = true) }
         single<AppStateFlow> { mockk(relaxed = true) }
-        single { SelfMutationTracker(clock = { 0L }, config = SelfMutationConfig()) }
+        single { SelfMutationTracker({ 0L }, SelfMutationConfig(), get()) }
         singleOf(::NowPlayingViewModel)
       }
 
@@ -624,7 +631,11 @@ class NowPlayingViewModelTest : KoinTest {
       testDispatcher.scheduler.advanceUntilIdle()
 
       // Then — exactly one network call carrying (originalPosition=10, finalPosition=6).
-      coVerify(exactly = 1) { realUserAction.perform(any()) }
+      coVerify(exactly = 1) {
+        realUserAction.perform(
+          UserAction(Protocol.NowPlayingListMove, NowPlayingMoveRequest(10, 6))
+        )
+      }
       // And exactly one local DB swap.
       coVerify(exactly = 1) { realRepository.move(11, 7) }
     }
@@ -648,5 +659,43 @@ class NowPlayingViewModelTest : KoinTest {
         cancelAndIgnoreRemainingEvents()
       }
     }
+  }
+
+  @Test
+  fun reconnectDuringRemovalDoesNotSubmitStaleIndex() = runTest(testDispatcher) {
+    val state = ConnectionState()
+    state.updateConnection(ConnectionStatus.Connected)
+    every { connectionStateFlow.connectionGeneration } answers { state.connectionGeneration }
+    every { connectionStateFlow.isConnected } answers { state.isConnected }
+    viewModel.actions.removeTrack(3)
+    testScheduler.runCurrent()
+    state.updateConnection(ConnectionStatus.Offline)
+    state.updateConnection(ConnectionStatus.Connected)
+    testScheduler.advanceUntilIdle()
+    coVerify(exactly = 0) { userActionUseCase.perform(any()) }
+  }
+
+  @Test
+  fun reconnectDuringDragDiscardsOldPositions() = runTest(testDispatcher) {
+    every { connectionStateFlow.connectionGeneration } returns 1L
+    viewModel.actions.moveTrack(2, 5)
+    every { connectionStateFlow.connectionGeneration } returns 2L
+    viewModel.actions.move()
+    testScheduler.advanceUntilIdle()
+    coVerify(exactly = 0) { moveManager.commit() }
+    coVerify(exactly = 1) { moveManager.reset() }
+  }
+
+  @Test
+  fun reconnectDuringSearchDiscardsResult() = runTest(testDispatcher) {
+    var generation = 1L
+    every { connectionStateFlow.connectionGeneration } answers { generation }
+    coEvery { repository.searchTrack("song") } answers {
+      generation++
+      SearchResult(position = 1, title = "Song")
+    }
+    viewModel.actions.search("song")
+    testScheduler.advanceUntilIdle()
+    coVerify(exactly = 0) { userActionUseCase.perform(any()) }
   }
 }

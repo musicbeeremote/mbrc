@@ -44,6 +44,7 @@ class AppStateManagerTest {
   private val connectionState = object : ConnectionStateFlow {
     override val connection: StateFlow<ConnectionStatus> = this@AppStateManagerTest.connection
       .asStateFlow()
+    override val connectionGeneration: Long = 0
     override val isConnected: Boolean
       get() = connection.value == ConnectionStatus.Connected
   }

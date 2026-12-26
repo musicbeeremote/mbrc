@@ -5,5 +5,7 @@ interface MoveManager {
 
   fun commit()
 
+  fun reset()
+
   fun onMoveCommit(onMoveSubmit: (originalPosition: Int, finalPosition: Int) -> Unit)
 }

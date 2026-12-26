@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.catalog.PlaybackCatalog
 import com.kelsos.mbrc.core.common.data.Progress
 import com.kelsos.mbrc.core.common.test.coroutineTestTimeout
 import com.kelsos.mbrc.core.common.test.testDispatcher
@@ -13,6 +14,7 @@ import com.kelsos.mbrc.core.common.test.testDispatcherModule
 import com.kelsos.mbrc.core.data.Database
 import com.kelsos.mbrc.core.data.nowplaying.NowPlayingDao
 import com.kelsos.mbrc.core.data.nowplaying.NowPlayingEntity
+import com.kelsos.mbrc.core.networking.LegacyPlaybackCatalog
 import com.kelsos.mbrc.core.networking.api.PlaybackApi
 import com.kelsos.mbrc.core.networking.dto.NowPlayingDto
 import io.mockk.every
@@ -45,6 +47,7 @@ class NowPlayingRepositoryTest : KoinTest {
 
   private val testModule =
     module {
+      single<PlaybackCatalog> { LegacyPlaybackCatalog(get()) }
       single<PlaybackApi> { mockk(relaxed = true) }
       single {
         Room

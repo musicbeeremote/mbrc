@@ -1,25 +1,25 @@
 package com.kelsos.mbrc.feature.playback.nowplaying
 
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.catalog.QueueItem
 import com.kelsos.mbrc.core.data.nowplaying.NowPlayingEntity
-import com.kelsos.mbrc.core.networking.dto.NowPlayingDto
 import org.junit.Test
 
 class NowPlayingMappersTest {
 
-  // region NowPlayingDto to NowPlayingEntity mapping
+  // region QueueItem to NowPlayingEntity mapping
 
   @Test
   fun `toEntity should map title from dto`() {
     val dto =
-      NowPlayingDto(title = "Bohemian Rhapsody", artist = "Queen", path = "path", position = 0)
+      QueueItem(title = "Bohemian Rhapsody", artist = "Queen", path = "path", position = 0)
     val entity = dto.toEntity()
     assertThat(entity.title).isEqualTo("Bohemian Rhapsody")
   }
 
   @Test
   fun `toEntity should map artist from dto`() {
-    val dto = NowPlayingDto(title = "Song", artist = "Pink Floyd", path = "path", position = 0)
+    val dto = QueueItem(title = "Song", artist = "Pink Floyd", path = "path", position = 0)
     val entity = dto.toEntity()
     assertThat(entity.artist).isEqualTo("Pink Floyd")
   }
@@ -27,56 +27,56 @@ class NowPlayingMappersTest {
   @Test
   fun `toEntity should map path from dto`() {
     val dto =
-      NowPlayingDto(title = "Song", artist = "Artist", path = "C:\\Music\\song.mp3", position = 0)
+      QueueItem(title = "Song", artist = "Artist", path = "C:\\Music\\song.mp3", position = 0)
     val entity = dto.toEntity()
     assertThat(entity.path).isEqualTo("C:\\Music\\song.mp3")
   }
 
   @Test
   fun `toEntity should map position from dto`() {
-    val dto = NowPlayingDto(title = "Song", artist = "Artist", path = "path", position = 5)
+    val dto = QueueItem(title = "Song", artist = "Artist", path = "path", position = 5)
     val entity = dto.toEntity()
     assertThat(entity.position).isEqualTo(5)
   }
 
   @Test
   fun `toEntity should handle empty title`() {
-    val dto = NowPlayingDto(title = "", artist = "Artist", path = "path", position = 0)
+    val dto = QueueItem(title = "", artist = "Artist", path = "path", position = 0)
     val entity = dto.toEntity()
     assertThat(entity.title).isEmpty()
   }
 
   @Test
   fun `toEntity should handle empty artist`() {
-    val dto = NowPlayingDto(title = "Song", artist = "", path = "path", position = 0)
+    val dto = QueueItem(title = "Song", artist = "", path = "path", position = 0)
     val entity = dto.toEntity()
     assertThat(entity.artist).isEmpty()
   }
 
   @Test
   fun `toEntity should handle empty path`() {
-    val dto = NowPlayingDto(title = "Song", artist = "Artist", path = "", position = 0)
+    val dto = QueueItem(title = "Song", artist = "Artist", path = "", position = 0)
     val entity = dto.toEntity()
     assertThat(entity.path).isEmpty()
   }
 
   @Test
   fun `toEntity should handle position zero`() {
-    val dto = NowPlayingDto(title = "Song", artist = "Artist", path = "path", position = 0)
+    val dto = QueueItem(title = "Song", artist = "Artist", path = "path", position = 0)
     val entity = dto.toEntity()
     assertThat(entity.position).isEqualTo(0)
   }
 
   @Test
   fun `toEntity should handle large position values`() {
-    val dto = NowPlayingDto(title = "Song", artist = "Artist", path = "path", position = 10000)
+    val dto = QueueItem(title = "Song", artist = "Artist", path = "path", position = 10000)
     val entity = dto.toEntity()
     assertThat(entity.position).isEqualTo(10000)
   }
 
   @Test
   fun `toEntity should handle special characters in title`() {
-    val dto = NowPlayingDto(
+    val dto = QueueItem(
       title = "It's a Long Way to the Top (If You Wanna Rock 'n' Roll)",
       artist = "AC/DC",
       path = "path",
@@ -88,7 +88,7 @@ class NowPlayingMappersTest {
 
   @Test
   fun `toEntity should handle unicode characters`() {
-    val dto = NowPlayingDto(title = "Glósóli", artist = "Sigur Rós", path = "path", position = 0)
+    val dto = QueueItem(title = "Glósóli", artist = "Sigur Rós", path = "path", position = 0)
     val entity = dto.toEntity()
     assertThat(entity.title).isEqualTo("Glósóli")
     assertThat(entity.artist).isEqualTo("Sigur Rós")
@@ -96,21 +96,21 @@ class NowPlayingMappersTest {
 
   @Test
   fun `toEntity should set default id to 0`() {
-    val dto = NowPlayingDto(title = "Song", artist = "Artist", path = "path", position = 0)
+    val dto = QueueItem(title = "Song", artist = "Artist", path = "path", position = 0)
     val entity = dto.toEntity()
     assertThat(entity.id).isEqualTo(0)
   }
 
   @Test
   fun `toEntity should set default dateAdded to 0`() {
-    val dto = NowPlayingDto(title = "Song", artist = "Artist", path = "path", position = 0)
+    val dto = QueueItem(title = "Song", artist = "Artist", path = "path", position = 0)
     val entity = dto.toEntity()
     assertThat(entity.dateAdded).isEqualTo(0)
   }
 
   @Test
   fun `toEntity should handle default dto values`() {
-    val dto = NowPlayingDto()
+    val dto = QueueItem()
     val entity = dto.toEntity()
     assertThat(entity.title).isEmpty()
     assertThat(entity.artist).isEmpty()
@@ -194,10 +194,10 @@ class NowPlayingMappersTest {
   // region Object mapper tests
 
   @Test
-  fun `NowPlayingDtoMapper map should work correctly`() {
+  fun `QueueItemMapper map should work correctly`() {
     val dto =
-      NowPlayingDto(title = "Test Song", artist = "Test Artist", path = "test.mp3", position = 3)
-    val entity = NowPlayingDtoMapper.map(dto)
+      QueueItem(title = "Test Song", artist = "Test Artist", path = "test.mp3", position = 3)
+    val entity = QueueItemMapper.map(dto)
     assertThat(entity.title).isEqualTo("Test Song")
     assertThat(entity.artist).isEqualTo("Test Artist")
     assertThat(entity.path).isEqualTo("test.mp3")
