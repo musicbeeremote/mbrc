@@ -11,7 +11,7 @@ import org.koin.dsl.module
  *
  * Required dependencies from other modules:
  * - AppStateFlow from app module
- * - UserActionUseCase from core/networking module
+ * - PlaybackControls from core/networking module
  */
 val miniControlModule = module {
   viewModelOf(::MiniControlViewModel)

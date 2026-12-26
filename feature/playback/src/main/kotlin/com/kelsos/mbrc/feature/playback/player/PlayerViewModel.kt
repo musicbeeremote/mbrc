@@ -2,6 +2,7 @@ package com.kelsos.mbrc.feature.playback.player
 
 import androidx.lifecycle.viewModelScope
 import com.kelsos.mbrc.core.common.mvvm.BaseViewModel
+import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
 import com.kelsos.mbrc.core.common.settings.ChangeLogChecker
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
@@ -11,9 +12,6 @@ import com.kelsos.mbrc.core.common.state.TrackDetails
 import com.kelsos.mbrc.core.common.state.TrackInfo
 import com.kelsos.mbrc.core.common.state.TrackRating
 import com.kelsos.mbrc.core.common.state.displayArtistFlow
-import com.kelsos.mbrc.core.networking.protocol.base.Protocol
-import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
-import com.kelsos.mbrc.core.networking.protocol.usecases.performUserAction
 import com.kelsos.mbrc.feature.settings.domain.SettingsManager
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -29,7 +27,7 @@ import kotlinx.coroutines.launch
 class PlayerViewModel(
   changeLogChecker: ChangeLogChecker,
   player: PlayerObservation,
-  private val userActionUseCase: UserActionUseCase,
+  private val controls: PlaybackControls,
   volume: VolumeModifyUseCase,
   settingsManager: SettingsManager
 ) : BaseViewModel<PlayerUiMessage>() {
@@ -75,7 +73,7 @@ class PlayerViewModel(
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
   val actions: IPlayerActions = PlayerActions(
-    userActionUseCase = userActionUseCase,
+    controls = controls,
     scope = viewModelScope,
     progressRelay = progressRelay,
     volume = volume
@@ -84,7 +82,7 @@ class PlayerViewModel(
   init {
     viewModelScope.launch {
       progressRelay.sample(ACTION_DEBOUNCE_MS).collect { position ->
-        userActionUseCase.performUserAction(Protocol.NowPlayingPosition, position)
+        controls.seek(position.toLong())
       }
     }
 

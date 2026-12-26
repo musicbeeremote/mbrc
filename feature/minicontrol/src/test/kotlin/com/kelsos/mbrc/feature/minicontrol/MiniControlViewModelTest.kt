@@ -3,6 +3,8 @@ package com.kelsos.mbrc.feature.minicontrol
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.playback.PlaybackCommand
+import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.settings.ArtistDisplaySettings
 import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
@@ -13,11 +15,6 @@ import com.kelsos.mbrc.core.common.state.PlayingPosition
 import com.kelsos.mbrc.core.common.state.TrackDetails
 import com.kelsos.mbrc.core.common.test.testDispatcher
 import com.kelsos.mbrc.core.common.test.testDispatcherModule
-import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
-import com.kelsos.mbrc.core.networking.protocol.usecases.next
-import com.kelsos.mbrc.core.networking.protocol.usecases.playPause
-import com.kelsos.mbrc.core.networking.protocol.usecases.previous
-import com.kelsos.mbrc.core.networking.protocol.usecases.stop
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -45,7 +42,7 @@ class MiniControlViewModelTest : KoinTest {
   private val testModule =
     module {
       single<AppStateFlow> { mockk(relaxed = true) }
-      single<UserActionUseCase> { mockk(relaxed = true) }
+      single<PlaybackControls> { mockk(relaxed = true) }
       single<ConnectionStateFlow> { mockk(relaxed = true) }
       single<ArtistDisplaySettings> {
         object : ArtistDisplaySettings {
@@ -57,7 +54,7 @@ class MiniControlViewModelTest : KoinTest {
 
   private val viewModel: MiniControlViewModel by inject()
   private val appStateFlow: AppStateFlow by inject()
-  private val userActionUseCase: UserActionUseCase by inject()
+  private val controls: PlaybackControls by inject()
   private val connectionStateFlow: ConnectionStateFlow by inject()
 
   @Before
@@ -170,7 +167,7 @@ class MiniControlViewModelTest : KoinTest {
       }
 
       // Verify user action is not called when not connected
-      coVerify(exactly = 0) { userActionUseCase.playPause() }
+      coVerify(exactly = 0) { controls.send(PlaybackCommand.PlayPause) }
     }
   }
 
@@ -179,7 +176,7 @@ class MiniControlViewModelTest : KoinTest {
     runTest(testDispatcher) {
       // Given
       coEvery { connectionStateFlow.isConnected } returns true
-      coEvery { userActionUseCase.playPause() } returns Unit
+      coEvery { controls.send(PlaybackCommand.PlayPause) } returns Unit
 
       // When & Then
       viewModel.events.test {
@@ -191,7 +188,7 @@ class MiniControlViewModelTest : KoinTest {
       }
 
       // Verify user action was called
-      coVerify(exactly = 1) { userActionUseCase.playPause() }
+      coVerify(exactly = 1) { controls.send(PlaybackCommand.PlayPause) }
     }
   }
 
@@ -200,7 +197,7 @@ class MiniControlViewModelTest : KoinTest {
     runTest(testDispatcher) {
       // Given
       coEvery { connectionStateFlow.isConnected } returns true
-      coEvery { userActionUseCase.playPause() } throws IOException("Network error")
+      coEvery { controls.send(PlaybackCommand.PlayPause) } throws IOException("Network error")
 
       // When & Then
       viewModel.events.test {
@@ -212,7 +209,7 @@ class MiniControlViewModelTest : KoinTest {
       }
 
       // Verify user action was called
-      coVerify(exactly = 1) { userActionUseCase.playPause() }
+      coVerify(exactly = 1) { controls.send(PlaybackCommand.PlayPause) }
     }
   }
 
@@ -232,7 +229,7 @@ class MiniControlViewModelTest : KoinTest {
       }
 
       // Verify user action is not called when not connected
-      coVerify(exactly = 0) { userActionUseCase.next() }
+      coVerify(exactly = 0) { controls.send(PlaybackCommand.Next) }
     }
   }
 
@@ -241,7 +238,7 @@ class MiniControlViewModelTest : KoinTest {
     runTest(testDispatcher) {
       // Given
       coEvery { connectionStateFlow.isConnected } returns true
-      coEvery { userActionUseCase.next() } returns Unit
+      coEvery { controls.send(PlaybackCommand.Next) } returns Unit
 
       // When & Then
       viewModel.events.test {
@@ -253,7 +250,7 @@ class MiniControlViewModelTest : KoinTest {
       }
 
       // Verify user action was called
-      coVerify(exactly = 1) { userActionUseCase.next() }
+      coVerify(exactly = 1) { controls.send(PlaybackCommand.Next) }
     }
   }
 
@@ -262,7 +259,7 @@ class MiniControlViewModelTest : KoinTest {
     runTest(testDispatcher) {
       // Given
       coEvery { connectionStateFlow.isConnected } returns true
-      coEvery { userActionUseCase.next() } throws IOException("Network error")
+      coEvery { controls.send(PlaybackCommand.Next) } throws IOException("Network error")
 
       // When & Then
       viewModel.events.test {
@@ -274,7 +271,7 @@ class MiniControlViewModelTest : KoinTest {
       }
 
       // Verify user action was called
-      coVerify(exactly = 1) { userActionUseCase.next() }
+      coVerify(exactly = 1) { controls.send(PlaybackCommand.Next) }
     }
   }
 
@@ -294,7 +291,7 @@ class MiniControlViewModelTest : KoinTest {
       }
 
       // Verify user action is not called when not connected
-      coVerify(exactly = 0) { userActionUseCase.previous() }
+      coVerify(exactly = 0) { controls.send(PlaybackCommand.Previous) }
     }
   }
 
@@ -303,7 +300,7 @@ class MiniControlViewModelTest : KoinTest {
     runTest(testDispatcher) {
       // Given
       coEvery { connectionStateFlow.isConnected } returns true
-      coEvery { userActionUseCase.previous() } returns Unit
+      coEvery { controls.send(PlaybackCommand.Previous) } returns Unit
 
       // When & Then
       viewModel.events.test {
@@ -315,7 +312,7 @@ class MiniControlViewModelTest : KoinTest {
       }
 
       // Verify user action was called
-      coVerify(exactly = 1) { userActionUseCase.previous() }
+      coVerify(exactly = 1) { controls.send(PlaybackCommand.Previous) }
     }
   }
 
@@ -324,7 +321,7 @@ class MiniControlViewModelTest : KoinTest {
     runTest(testDispatcher) {
       // Given
       coEvery { connectionStateFlow.isConnected } returns true
-      coEvery { userActionUseCase.previous() } throws IOException("Network error")
+      coEvery { controls.send(PlaybackCommand.Previous) } throws IOException("Network error")
 
       // When & Then
       viewModel.events.test {
@@ -336,7 +333,7 @@ class MiniControlViewModelTest : KoinTest {
       }
 
       // Verify user action was called
-      coVerify(exactly = 1) { userActionUseCase.previous() }
+      coVerify(exactly = 1) { controls.send(PlaybackCommand.Previous) }
     }
   }
 
@@ -356,7 +353,7 @@ class MiniControlViewModelTest : KoinTest {
       }
 
       // Verify user action is not called when not connected
-      coVerify(exactly = 0) { userActionUseCase.stop() }
+      coVerify(exactly = 0) { controls.send(PlaybackCommand.Stop) }
     }
   }
 
@@ -365,7 +362,7 @@ class MiniControlViewModelTest : KoinTest {
     runTest(testDispatcher) {
       // Given
       coEvery { connectionStateFlow.isConnected } returns true
-      coEvery { userActionUseCase.stop() } returns Unit
+      coEvery { controls.send(PlaybackCommand.Stop) } returns Unit
 
       // When & Then
       viewModel.events.test {
@@ -377,7 +374,7 @@ class MiniControlViewModelTest : KoinTest {
       }
 
       // Verify user action was called
-      coVerify(exactly = 1) { userActionUseCase.stop() }
+      coVerify(exactly = 1) { controls.send(PlaybackCommand.Stop) }
     }
   }
 
@@ -386,7 +383,7 @@ class MiniControlViewModelTest : KoinTest {
     runTest(testDispatcher) {
       // Given
       coEvery { connectionStateFlow.isConnected } returns true
-      coEvery { userActionUseCase.stop() } throws IOException("Network error")
+      coEvery { controls.send(PlaybackCommand.Stop) } throws IOException("Network error")
 
       // When & Then
       viewModel.events.test {
@@ -398,7 +395,7 @@ class MiniControlViewModelTest : KoinTest {
       }
 
       // Verify user action was called
-      coVerify(exactly = 1) { userActionUseCase.stop() }
+      coVerify(exactly = 1) { controls.send(PlaybackCommand.Stop) }
     }
   }
 
@@ -407,9 +404,9 @@ class MiniControlViewModelTest : KoinTest {
     runTest(testDispatcher) {
       // Given
       coEvery { connectionStateFlow.isConnected } returns true
-      coEvery { userActionUseCase.playPause() } returns Unit
-      coEvery { userActionUseCase.next() } returns Unit
-      coEvery { userActionUseCase.previous() } returns Unit
+      coEvery { controls.send(PlaybackCommand.PlayPause) } returns Unit
+      coEvery { controls.send(PlaybackCommand.Next) } returns Unit
+      coEvery { controls.send(PlaybackCommand.Previous) } returns Unit
 
       // When & Then
       viewModel.events.test {
@@ -423,9 +420,9 @@ class MiniControlViewModelTest : KoinTest {
       }
 
       // Verify all user actions were called
-      coVerify(exactly = 1) { userActionUseCase.playPause() }
-      coVerify(exactly = 1) { userActionUseCase.next() }
-      coVerify(exactly = 1) { userActionUseCase.previous() }
+      coVerify(exactly = 1) { controls.send(PlaybackCommand.PlayPause) }
+      coVerify(exactly = 1) { controls.send(PlaybackCommand.Next) }
+      coVerify(exactly = 1) { controls.send(PlaybackCommand.Previous) }
     }
   }
 
@@ -434,7 +431,7 @@ class MiniControlViewModelTest : KoinTest {
     runTest(testDispatcher) {
       // Given - connection starts as true, then becomes false
       coEvery { connectionStateFlow.isConnected } returns true andThen false
-      coEvery { userActionUseCase.playPause() } returns Unit
+      coEvery { controls.send(PlaybackCommand.PlayPause) } returns Unit
 
       // When & Then - First call should succeed, second should fail
       viewModel.events.test {
@@ -451,7 +448,7 @@ class MiniControlViewModelTest : KoinTest {
       }
 
       // Verify user action was called only once (for successful call)
-      coVerify(exactly = 1) { userActionUseCase.playPause() }
+      coVerify(exactly = 1) { controls.send(PlaybackCommand.PlayPause) }
     }
   }
 
@@ -460,8 +457,8 @@ class MiniControlViewModelTest : KoinTest {
     runTest(testDispatcher) {
       // Given
       coEvery { connectionStateFlow.isConnected } returns true
-      coEvery { userActionUseCase.playPause() } throws IOException("Network error")
-      coEvery { userActionUseCase.next() } returns Unit
+      coEvery { controls.send(PlaybackCommand.PlayPause) } throws IOException("Network error")
+      coEvery { controls.send(PlaybackCommand.Next) } returns Unit
 
       // When & Then
       viewModel.events.test {
@@ -476,8 +473,8 @@ class MiniControlViewModelTest : KoinTest {
       }
 
       // Verify both user actions were called
-      coVerify(exactly = 1) { userActionUseCase.playPause() }
-      coVerify(exactly = 1) { userActionUseCase.next() }
+      coVerify(exactly = 1) { controls.send(PlaybackCommand.PlayPause) }
+      coVerify(exactly = 1) { controls.send(PlaybackCommand.Next) }
     }
   }
 }

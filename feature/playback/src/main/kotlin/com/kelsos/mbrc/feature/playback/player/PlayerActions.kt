@@ -1,15 +1,13 @@
 package com.kelsos.mbrc.feature.playback.player
 
 import androidx.compose.runtime.Stable
+import com.kelsos.mbrc.core.common.playback.PlaybackCommand
+import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
 import com.kelsos.mbrc.core.common.state.LfmRating
-import com.kelsos.mbrc.core.networking.protocol.actions.UserAction
-import com.kelsos.mbrc.core.networking.protocol.base.Protocol
-import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
 /**
  * Stable because every member is a function reference assigned once and the instance outlives the
@@ -33,127 +31,45 @@ interface IPlayerActions {
 }
 
 class PlayerActions(
-  userActionUseCase: UserActionUseCase,
-  scope: CoroutineScope,
+  private val controls: PlaybackControls,
+  private val scope: CoroutineScope,
   progressRelay: MutableSharedFlow<Int>,
   volume: VolumeModifyUseCase
 ) : IPlayerActions {
 
-  override val playPause: () -> Unit = {
-    scope.launch {
-      userActionUseCase.perform(UserAction(Protocol.PlayerPlayPause, true))
-    }
-  }
-
-  override val previous: () -> Unit = {
-    scope.launch {
-      userActionUseCase.perform(UserAction(Protocol.PlayerPrevious, true))
-    }
-  }
-
-  override val next: () -> Unit = {
-    scope.launch {
-      userActionUseCase.perform(UserAction(Protocol.PlayerNext, true))
-    }
-  }
-
-  override val stop: () -> Unit = {
-    scope.launch {
-      userActionUseCase.perform(UserAction(Protocol.PlayerStop, true))
-    }
-  }
-
-  override val shuffle: () -> Unit = {
-    scope.launch {
-      userActionUseCase.perform(UserAction.toggle(Protocol.PlayerShuffle))
-    }
-  }
-
-  override val repeat: () -> Unit = {
-    scope.launch {
-      userActionUseCase.perform(UserAction.toggle(Protocol.PlayerRepeat))
-    }
-  }
+  override val playPause = action(PlaybackCommand.PlayPause)
+  override val previous = action(PlaybackCommand.Previous)
+  override val next = action(PlaybackCommand.Next)
+  override val stop = action(PlaybackCommand.Stop)
+  override val shuffle = action(PlaybackCommand.ToggleShuffle)
+  override val repeat = action(PlaybackCommand.ToggleRepeat)
+  override val toggleScrobbling = action(PlaybackCommand.ToggleScrobbling)
 
   override val mute: () -> Unit = { volume.setMute() }
-
   override val changeVolume: (Int) -> Unit = volume::setVolume
-
   override val seek: (Int) -> Unit = { position ->
-    scope.launch {
-      progressRelay.emit(position)
-    }
+    scope.launch { progressRelay.emit(position) }
   }
 
-  override val toggleFavorite: (Boolean, Boolean) -> Unit = { isFavorite, isBanned ->
-    scope.launch {
-      Timber.d("toggleFavorite: isFavorite=$isFavorite, isBanned=$isBanned")
-      when {
-        isFavorite -> {
-          // Currently Loved, toggle to Normal
-          userActionUseCase.perform(
-            UserAction.create(Protocol.NowPlayingLfmRating, "toggle")
-          )
-        }
-
-        isBanned -> {
-          // Currently Banned, switch to Love
-          // Workaround: Plugin has race condition when going Ban->Love->toggle
-          // So we go Ban->Normal->Love to ensure clean state
-          userActionUseCase.perform(
-            UserAction.create(Protocol.NowPlayingLfmRating, "toggle")
-          )
-          userActionUseCase.perform(
-            UserAction.create(Protocol.NowPlayingLfmRating, LfmRating.Loved.toActionString())
-          )
-        }
-
-        else -> {
-          // Currently Normal, set to Love
-          userActionUseCase.perform(
-            UserAction.create(Protocol.NowPlayingLfmRating, LfmRating.Loved.toActionString())
-          )
-        }
-      }
-    }
+  override val toggleFavorite: (Boolean, Boolean) -> Unit = { loved, banned ->
+    toggleFeedback(loved, banned, LfmRating.Loved)
   }
 
-  override val toggleBan: (Boolean, Boolean) -> Unit = { isBanned, isFavorite ->
-    scope.launch {
-      Timber.d("toggleBan: isBanned=$isBanned, isFavorite=$isFavorite")
-      when {
-        isBanned -> {
-          // Currently Banned, toggle to Normal
-          userActionUseCase.perform(
-            UserAction.create(Protocol.NowPlayingLfmRating, "toggle")
-          )
-        }
-
-        isFavorite -> {
-          // Currently Loved, switch to Ban
-          // Workaround: Plugin has race condition when going Love->Ban->toggle
-          // So we go Love->Normal->Ban to ensure clean state
-          userActionUseCase.perform(
-            UserAction.create(Protocol.NowPlayingLfmRating, "toggle")
-          )
-          userActionUseCase.perform(
-            UserAction.create(Protocol.NowPlayingLfmRating, LfmRating.Banned.toActionString())
-          )
-        }
-
-        else -> {
-          // Currently Normal, set to Ban
-          userActionUseCase.perform(
-            UserAction.create(Protocol.NowPlayingLfmRating, LfmRating.Banned.toActionString())
-          )
-        }
-      }
-    }
+  override val toggleBan: (Boolean, Boolean) -> Unit = { banned, loved ->
+    toggleFeedback(loved, banned, LfmRating.Banned)
   }
 
-  override val toggleScrobbling: () -> Unit = {
-    scope.launch {
-      userActionUseCase.perform(UserAction.toggle(Protocol.PlayerScrobble))
+  private fun action(command: PlaybackCommand): () -> Unit = {
+    scope.launch { controls.send(command) }
+  }
+
+  private fun toggleFeedback(loved: Boolean, banned: Boolean, mark: LfmRating) {
+    val current = when {
+      loved -> LfmRating.Loved
+      banned -> LfmRating.Banned
+      else -> LfmRating.Normal
     }
+    val target = if (current == mark) LfmRating.Normal else mark
+    scope.launch { controls.setFeedback(current, target) }
   }
 }

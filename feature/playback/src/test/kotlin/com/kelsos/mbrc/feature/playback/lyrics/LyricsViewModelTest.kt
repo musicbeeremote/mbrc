@@ -3,6 +3,7 @@ package com.kelsos.mbrc.feature.playback.lyrics
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.settings.ArtistDisplaySettings
 import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
@@ -13,6 +14,7 @@ import com.kelsos.mbrc.core.common.state.TrackDetails
 import com.kelsos.mbrc.core.common.state.TrackInfo
 import com.kelsos.mbrc.core.common.test.testDispatcher
 import com.kelsos.mbrc.core.common.test.testDispatcherModule
+import com.kelsos.mbrc.core.networking.LegacyPlaybackControls
 import com.kelsos.mbrc.core.networking.protocol.base.Protocol
 import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
 import io.mockk.coVerify
@@ -53,6 +55,7 @@ class LyricsViewModelTest : KoinTest {
         }
       }
       single<UserActionUseCase> { mockk(relaxed = true) }
+      single<PlaybackControls> { LegacyPlaybackControls { get() } }
       single<ArtistDisplaySettings> {
         object : ArtistDisplaySettings {
           override val showAlbumArtistFlow = this@LyricsViewModelTest.showAlbumArtistFlow
@@ -228,7 +231,7 @@ class LyricsViewModelTest : KoinTest {
       // Then - extension function calls perform with UserAction containing protocol and data
       coVerify(exactly = 1) {
         userActionUseCase.perform(
-          match { it.protocol == Protocol.NowPlayingPosition && it.data == seekPosition }
+          match { it.protocol == Protocol.NowPlayingPosition && it.data == seekPosition.toLong() }
         )
       }
     }
