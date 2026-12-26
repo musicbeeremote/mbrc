@@ -8,7 +8,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
-import com.kelsos.mbrc.core.common.state.AppStateFlow
+import com.kelsos.mbrc.core.common.state.PlayerObservation
 import com.kelsos.mbrc.core.common.state.orEmpty
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
 import com.kelsos.mbrc.core.platform.media.toMediaItem
@@ -24,7 +24,7 @@ class MediaSessionManager(
   private val context: Context,
   private val controls: PlaybackControls,
   private val volumeModifyUseCase: VolumeModifyUseCase,
-  private val appState: AppStateFlow,
+  private val appState: PlayerObservation,
   private val dispatchers: AppCoroutineDispatchers
 ) {
   private var _mediaSession: MediaSession? = null

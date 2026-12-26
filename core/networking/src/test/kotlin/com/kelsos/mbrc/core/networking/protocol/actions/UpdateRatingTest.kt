@@ -35,7 +35,7 @@ class UpdateRatingTest {
   }
 
   @Test
-  fun `execute should set rating to null when data is empty string`() = runTest {
+  fun `empty string explicitly clears the rating`() = runTest {
     // Given
     val message = createMessage("")
 
@@ -49,7 +49,7 @@ class UpdateRatingTest {
   }
 
   @Test
-  fun `execute should set rating to null when data is null string`() = runTest {
+  fun `null string leaves the rating unavailable`() = runTest {
     // Given
     val message = createMessage("null")
 

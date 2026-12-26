@@ -17,7 +17,7 @@ import com.kelsos.mbrc.R
 import com.kelsos.mbrc.core.common.playback.PlaybackCommand
 import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
-import com.kelsos.mbrc.core.common.state.AppStateFlow
+import com.kelsos.mbrc.core.common.state.PlayerObservation
 import com.kelsos.mbrc.core.common.state.PlayerState
 import com.kelsos.mbrc.core.common.state.PlayingPosition
 import com.kelsos.mbrc.core.common.state.ShuffleMode
@@ -47,7 +47,7 @@ class RemotePlayer(
   context: Context,
   private val controls: PlaybackControls,
   private val volumeModifyUseCase: VolumeModifyUseCase,
-  private val appState: AppStateFlow,
+  private val appState: PlayerObservation,
   private val dispatchers: AppCoroutineDispatchers,
   private val scope: CoroutineScope
 ) : SimpleBasePlayer(context.mainLooper) {
