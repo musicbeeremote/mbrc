@@ -10,8 +10,12 @@ import com.kelsos.mbrc.core.networking.protocol.base.Protocol
 import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
 import com.kelsos.mbrc.core.networking.protocol.usecases.performUserAction
 
-class LegacyPlaybackControls(resolveActions: () -> UserActionUseCase) : PlaybackControls {
-  private val actions by lazy(resolveActions)
+fun interface PlaybackActionProvider {
+  fun get(): UserActionUseCase
+}
+
+class LegacyPlaybackControls(provider: PlaybackActionProvider) : PlaybackControls {
+  private val actions by lazy(provider::get)
 
   override suspend fun send(command: PlaybackCommand) {
     actions.perform(command.toAction())

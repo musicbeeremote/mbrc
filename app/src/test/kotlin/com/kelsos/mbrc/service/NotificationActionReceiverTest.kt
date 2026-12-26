@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
+import com.kelsos.mbrc.core.networking.LegacyPlaybackControls
 import com.kelsos.mbrc.core.networking.protocol.actions.UserAction
 import com.kelsos.mbrc.core.networking.protocol.base.Protocol
 import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
@@ -52,7 +53,11 @@ class NotificationActionReceiverTest {
   fun setUp() {
     Dispatchers.setMain(UnconfinedTestDispatcher())
     every { settingsManager.incomingCallActionFlow } returns callAction
-    receiver = NotificationActionReceiver(settingsManager, userActionUseCase, volumeModifyUseCase)
+    receiver = NotificationActionReceiver(
+      settingsManager,
+      LegacyPlaybackControls { userActionUseCase },
+      volumeModifyUseCase
+    )
   }
 
   @After

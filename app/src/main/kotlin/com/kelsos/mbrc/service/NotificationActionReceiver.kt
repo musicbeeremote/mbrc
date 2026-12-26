@@ -7,10 +7,9 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.telephony.TelephonyManager
+import com.kelsos.mbrc.core.common.playback.PlaybackCommand
+import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
-import com.kelsos.mbrc.core.networking.protocol.actions.UserAction
-import com.kelsos.mbrc.core.networking.protocol.base.Protocol
-import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
 import com.kelsos.mbrc.core.platform.intents.MediaIntentActions
 import com.kelsos.mbrc.feature.settings.data.CallAction
 import com.kelsos.mbrc.feature.settings.domain.SettingsManager
@@ -29,7 +28,7 @@ import timber.log.Timber
  */
 class NotificationActionReceiver(
   private val settingsManager: SettingsManager,
-  private val userActionUseCase: UserActionUseCase,
+  private val controls: PlaybackControls,
   private val volumeModifyUseCase: VolumeModifyUseCase
 ) : BroadcastReceiver() {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -73,13 +72,13 @@ class NotificationActionReceiver(
         }
       }
 
-      MediaIntentActions.PLAY_PRESSED -> performAction(Protocol.PlayerPlayPause)
+      MediaIntentActions.PLAY_PRESSED -> controls.enqueue(PlaybackCommand.PlayPause)
 
-      MediaIntentActions.NEXT_PRESSED -> performAction(Protocol.PlayerNext)
+      MediaIntentActions.NEXT_PRESSED -> controls.enqueue(PlaybackCommand.Next)
 
       MediaIntentActions.CLOSE_PRESSED -> stopService(context)
 
-      MediaIntentActions.PREVIOUS_PRESSED -> performAction(Protocol.PlayerPrevious)
+      MediaIntentActions.PREVIOUS_PRESSED -> controls.enqueue(PlaybackCommand.Previous)
 
       MediaIntentActions.CANCELLED_NOTIFICATION -> stopService(context)
     }
@@ -96,15 +95,11 @@ class NotificationActionReceiver(
     scope.launch {
       val callAction = settingsManager.incomingCallActionFlow.first()
       when (callAction) {
-        CallAction.Pause -> performAction(Protocol.PlayerPause)
-        CallAction.Stop -> performAction(Protocol.PlayerStop)
+        CallAction.Pause -> controls.enqueue(PlaybackCommand.Pause)
+        CallAction.Stop -> controls.enqueue(PlaybackCommand.Stop)
         CallAction.Reduce -> volumeModifyUseCase.reduceVolume()
         else -> Timber.v("No call action set, nothing to do.")
       }
     }
-  }
-
-  private fun performAction(protocol: Protocol) {
-    userActionUseCase.tryPerform(UserAction.create(protocol))
   }
 }
