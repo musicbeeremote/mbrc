@@ -2,6 +2,7 @@ package com.kelsos.mbrc.core.networking
 
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.playback.PlaybackCommand
 import com.kelsos.mbrc.core.common.settings.VolumeStep
 import com.kelsos.mbrc.core.common.state.AppState
 import com.kelsos.mbrc.core.common.state.ConnectionState
@@ -33,7 +34,6 @@ import com.kelsos.mbrc.core.networking.protocol.usecases.CommandFactoryImpl
 import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCaseImpl
 import com.kelsos.mbrc.core.networking.protocol.usecases.VolumeModifyUseCaseImpl
 import com.kelsos.mbrc.core.networking.protocol.usecases.moveTrack
-import com.kelsos.mbrc.core.networking.protocol.usecases.pause
 import com.kelsos.mbrc.core.networking.protocol.usecases.removeTrack
 import com.squareup.moshi.Moshi
 import io.mockk.coEvery
@@ -51,11 +51,11 @@ class V4PlaybackContractTest : PlaybackContract() {
   private class V4Session(private val scope: TestScope) : Session {
     private val state = AppState()
     private val status = ConnectionState()
-    override val client = LegacyClient(state, status)
     private val moshi = Moshi.Builder().build()
 
     private val queue = MessageQueueImpl()
     private val controls = UserActionUseCaseImpl(queue, testDispatchers)
+    override val client = LegacyClient(state, status, LegacyPlaybackControls { controls })
     private val sent = mutableListOf<SocketMessage>()
     private val messages = UiMessageQueueImpl()
     private val volume = VolumeModifyUseCaseImpl(
@@ -142,7 +142,7 @@ class V4PlaybackContractTest : PlaybackContract() {
     }
 
     override suspend fun pause() {
-      controls.pause()
+      client.send(PlaybackCommand.Pause)
     }
 
     override suspend fun acknowledgePause() {

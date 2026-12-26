@@ -1,5 +1,6 @@
 package com.kelsos.mbrc.core.networking.protocol.usecases
 
+import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
 import com.kelsos.mbrc.core.common.settings.VolumeSettings
 import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
@@ -17,19 +18,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
-
-interface VolumeModifyUseCase {
-  suspend fun reduceVolume()
-
-  fun tryIncrease()
-
-  fun tryDecrease()
-
-  fun setVolume(volume: Int)
-
-  /** A null value toggles mute on the desktop. */
-  fun setMute(muted: Boolean? = null)
-}
 
 class VolumeModifyUseCaseImpl(
   private val appState: AppStateFlow,

@@ -3,6 +3,8 @@ package com.kelsos.mbrc
 import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.playback.PlaybackControls
+import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
 import com.kelsos.mbrc.core.common.settings.ChangeLogChecker
 import com.kelsos.mbrc.core.common.state.AppStatePublisher
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
@@ -14,7 +16,6 @@ import com.kelsos.mbrc.core.common.state.PlayerStatusModel
 import com.kelsos.mbrc.core.networking.ClientConnectionManager
 import com.kelsos.mbrc.core.networking.client.MessageQueue
 import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
-import com.kelsos.mbrc.core.networking.protocol.usecases.VolumeModifyUseCase
 import com.kelsos.mbrc.feature.playback.player.PlayerViewModel
 import com.kelsos.mbrc.feature.settings.domain.SettingsManager
 import io.mockk.every
@@ -46,6 +47,7 @@ class PlayerObservationTest {
       val client = koin.get<ClientObservation>()
       val state = koin.get<AppStatePublisher>()
       assertThat(player).isSameInstanceAs(client)
+      assertThat(koin.get<PlaybackControls>()).isSameInstanceAs(client)
       val status = koin.get<ConnectionStatePublisher>()
       assertThat(client.connection).isSameInstanceAs(status.connection)
       assertThat(player.playerStatus).isSameInstanceAs(state.playerStatus)

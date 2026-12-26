@@ -2,10 +2,10 @@ package com.kelsos.mbrc.service.mediasession
 
 import android.content.Intent
 import android.view.KeyEvent
+import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
 import com.kelsos.mbrc.core.networking.protocol.actions.UserAction
 import com.kelsos.mbrc.core.networking.protocol.base.Protocol
 import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
-import com.kelsos.mbrc.core.networking.protocol.usecases.VolumeModifyUseCase
 
 class MediaIntentHandler(
   private val userActionUseCase: UserActionUseCase,
