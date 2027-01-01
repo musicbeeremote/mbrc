@@ -54,3 +54,8 @@ signing.env
 /screenshots/
 /.codex/
 /.claude/worktrees/
+
+# Keep locally installed skills out of Git except for project-owned skills.
+/.claude/skills/
+/.agents/skills/*
+!/.agents/skills/mbrc-check/
