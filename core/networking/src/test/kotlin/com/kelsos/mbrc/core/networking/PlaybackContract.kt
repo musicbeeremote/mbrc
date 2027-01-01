@@ -44,6 +44,38 @@ abstract class PlaybackContract {
   abstract fun TestScope.openSession(): Session
 
   @Test
+  fun `existing collectors receive replacement track and position after reconnect`() =
+    runTest(testDispatcher) {
+      val session = openSession()
+      val client = session.client
+      session.connect()
+      client.playingTrack.test tracks@{
+        assertThat(awaitItem().title).isEmpty()
+        client.playingPosition.test {
+          awaitItem()
+          session.publishTrack("First", hasCover = true)
+          session.publishPosition(1_000, 30_000)
+          runCurrent()
+          assertThat(this@tracks.expectMostRecentItem().coverUrl).isNotEmpty()
+          assertThat(expectMostRecentItem().current).isEqualTo(1_000L)
+
+          session.disconnect()
+          assertThat(client.isConnected).isFalse()
+          session.connect()
+          assertThat(client.isConnected).isTrue()
+          session.publishTrack("Second", hasCover = false)
+          session.publishPosition(2_000, 60_000)
+          runCurrent()
+          val replacement = this@tracks.expectMostRecentItem()
+          assertThat(replacement.title).isEqualTo("Second")
+          assertThat(replacement.coverUrl).isEmpty()
+          assertThat(expectMostRecentItem().current).isEqualTo(2_000L)
+          session.verifyComplete()
+        }
+      }
+    }
+
+  @Test
   fun `paused items remain visible and a missing cover clears across reconnect`() =
     runTest(testDispatcher) {
       val session = openSession()
