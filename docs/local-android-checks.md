@@ -84,6 +84,47 @@ Any build signed with the same key can update the debug app and access its data.
 with a different debug certificate still requires the original signing identity for an
 in-place update. Never uninstall an existing app automatically.
 
+## Physical device checks
+
+`scripts/mbrc-device` is a separate host CLI. Review it and obtain explicit
+permission for the requested operations and transport before running it.
+Keep the protected verifier and disposable emulator isolated from host ADB.
+Never grant standing execution permission to a checkout script.
+
+Run from the checkout root. Replace `1` with the selected USB transport ID.
+For an already paired TLS transport add `--paired-wireless` to each command.
+The CLI never pairs or falls back to another transport. Append `--dry-run`
+to validate command arguments without accessing a device.
+
+| Command | Scope |
+| --- | --- |
+| `scripts/mbrc-device status --transport 1` | Verify a single installed GitHub debug APK and report its SHA-256. |
+| `scripts/mbrc-device install --transport 1` | Update that installation in place from the latest successful `mbrc-check build` on a clean checkout at the same revision. Require matching artifact hash and signing certificate. |
+| `scripts/mbrc-device memory --transport 1` | Sample the running app's memory categories in KiB. |
+| `scripts/mbrc-device queue --transport 1` | Navigate to Queue and compare visible titles and artists in order against two read-only V4 snapshots. |
+| `scripts/mbrc-device scroll --transport 1` | Navigate to Tracks, reset app frame counters per batch and report memory and frame times for one warm-up and three measured batches of six alternating swipes. |
+
+Each device command temporarily copies the installed debug APK for verification.
+There is no first install, uninstall, data clearing or release package support.
+An in-place update can stop the running debug app. Check `install_stage` in
+the JSON report. If the run failed during `installing` or `verifying`, use
+`status` to check the installed hash before retrying. A `verified` result
+includes both `previous_apk_sha256` and the newly verified `apk_sha256`.
+
+For navigation, leave the connected English debug app foregrounded on Now
+Playing with the drawer closed. The selected destination stays open. Use a
+populated Tracks tab for scrolling. Frame percentiles are in milliseconds.
+Use the release benchmarks below for production comparisons.
+
+Queue checks require the app to be connected to the same trusted LAN host
+as the local runner's desktop profile on V4 port 3000. Use a stable, nonempty
+queue that fits on one screen. Identical rendered rows cannot distinguish
+different file paths. A partial list fails the check. Reports contain no
+track metadata, device serial, host address, UI dump or raw logs.
+
+Commands print JSON and exit nonzero on failure. Run
+`python3 -I scripts/verification/test_device.py` for offline fixture tests.
+
 ## Results and recovery
 
 The latest report is a snapshot. Check the command, revision and dirty flag before reusing it. Valid Gradle cache hits count when the requested task ran or was current and its XML has passing cases. A skipped task or an entirely skipped module fails verification. Full runs also parse the GitHub debug screenshot suite report.

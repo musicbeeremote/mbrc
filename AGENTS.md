@@ -50,6 +50,10 @@ Use `scripts/mbrc-check verify quick` for offline module tests and assembly. See
 emulator, `scripts/mbrc-check verify smoke` builds and verifies the Library journey in isolation.
 Never grant standing execution permission to a checkout-controlled script.
 
+For explicitly approved physical device runs, see [physical device checks](docs/local-android-checks.md#physical-device-checks).
+Use `scripts/mbrc-device` for debug app status, compatible updates, queue comparisons,
+memory samples and Tracks scrolling. Keep device runs separate from offline verification.
+
 ## Translations and releases
 
 Before tagging a release, [refresh and review baseline and startup profiles](docs/local-android-checks.md#performance-checks-before-a-release), then benchmark the resulting build. Keep device operations separate from offline verification.

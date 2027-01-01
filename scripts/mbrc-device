@@ -1,0 +1,402 @@
+#!/usr/bin/python3 -I
+"""Explicitly authorized physical-device checks for the GitHub debug app."""
+
+import argparse
+import hashlib
+import ipaddress
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess as sp
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+APP = "com.kelsos.mbrc.dev"
+SDK = Path.home() / "Android/Sdk"
+ENV = {"PATH": "/usr/bin", "HOME": str(Path.home())}
+MAX_QUEUE = 100
+MAX_REPLY = 1024 * 1024
+BATCHES = 4
+
+
+class Failure(Exception):
+    pass
+
+
+def require(condition, reason):
+    if not condition:
+        raise Failure(reason)
+
+
+def run(*args):
+    return sp.check_output(
+        args, text=True, timeout=60, stderr=sp.DEVNULL, env=ENV
+    ).strip()
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def certificate(apk):
+    tools = max(
+        (
+            p
+            for p in (SDK / "build-tools").glob("*")
+            if re.fullmatch(r"\d+\.\d+\.\d+", p.name)
+            and (p / "aapt2").is_file()
+            and (p / "lib/apksigner.jar").is_file()
+        ),
+        key=lambda p: tuple(map(int, p.name.split("."))),
+    )
+    manifest = run(tools / "aapt2", "dump", "badging", apk)
+    require(
+        manifest.startswith(f"package: name='{APP}' ")
+        and "application-debuggable" in manifest.splitlines(),
+        "wrong-debug-package",
+    )
+    output = run(
+        "/usr/bin/java",
+        "-jar",
+        tools / "lib/apksigner.jar",
+        "verify",
+        "--print-certs",
+        apk,
+    )
+    keys = set(re.findall(r"certificate SHA-256 digest: ([a-fA-F0-9]{64})", output))
+    require(len(keys) == 1, "unexpected-signers")
+    return keys.pop().lower()
+
+
+def transport(adb, wireless):
+    if wireless:
+        require(
+            adb("get-serialno").endswith("._adb-tls-connect._tcp"),
+            "expected-paired-tls",
+        )
+    else:
+        require(adb("get-devpath").startswith("usb:"), "expected-usb")
+
+
+def installed(adb, folder):
+    path = adb("shell", "pm", "path", APP)
+    require(
+        re.fullmatch(r"package:/data/app/[A-Za-z0-9._~=/+-]+/base\.apk", path),
+        "expected-single-installed-debug-apk",
+    )
+    apk = folder / "installed.apk"
+    adb("pull", path.removeprefix("package:"), str(apk))
+    return digest(apk), certificate(apk)
+
+
+def update(adb, folder, key, result):
+    checkout = hashlib.sha256(os.fsencode(Path.cwd())).hexdigest()[:16]
+    cache = Path.home() / ".cache/mbrc-check" / checkout
+    report = json.loads((cache / "latest.json").read_text())
+    require(
+        report.get("ok") is True
+        and report.get("schema") == 1
+        and ":app:assembleGithubDebug" in report.get("tasks", [])
+        and report.get("apk_sha256")
+        and report.get("debug_cert_sha256")
+        and report["checkout"] == checkout
+        and report["revision"] == run("git", "rev-parse", "--short=12", "HEAD")
+        and report["dirty"] is False
+        and not run("git", "-c", "core.fsmonitor=false", "status", "--porcelain"),
+        "need-clean-current-build",
+    )
+    apk = folder / "candidate.apk"
+    shutil.copyfile(cache / "debug.apk", apk)
+    require(digest(apk) == report["apk_sha256"], "artifact-changed")
+    require(
+        certificate(apk) == key == report["debug_cert_sha256"], "certificate-mismatch"
+    )
+    result["install_stage"] = "installing"
+    require(adb("install", "-r", str(apk)).endswith("Success"), "install-failed")
+    result["install_stage"] = "verifying"
+    require(
+        installed(adb, folder) == (report["apk_sha256"], key), "installation-mismatch"
+    )
+    result.update(
+        install_stage="verified",
+        revision=report["revision"],
+        apk_sha256=report["apk_sha256"],
+    )
+
+
+def focus(adb):
+    windows = adb("shell", "dumpsys", "window", "windows")
+    if "mCurrentFocus=" not in windows:
+        windows = adb("shell", "dumpsys", "window")
+    focused = [line for line in windows.splitlines() if "mCurrentFocus=" in line]
+    require(len(focused) == 1 and f" {APP}/" in focused[0], "debug-app-not-focused")
+
+
+def screen(adb):
+    focus(adb)
+    xml = adb("exec-out", "uiautomator", "dump", "/dev/tty")
+    end = "</hierarchy>"
+    require(end in xml, "missing-hierarchy")
+    nodes = [
+        n
+        for n in ET.fromstring(xml.split(end)[0] + end).iter("node")
+        if n.get("package") == APP
+    ]
+    require(nodes, "missing-app-ui")
+    return nodes
+
+
+def labeled(nodes, label):
+    return [n for n in nodes if label in (n.get("text"), n.get("content-desc"))]
+
+
+def bounds(node):
+    return tuple(map(int, re.findall(r"-?\d+", node.get("bounds"))))
+
+
+def tap(adb, nodes, label):
+    matches = labeled(nodes, label)
+    require(len(matches) == 1, "ambiguous-or-missing-control")
+    x, y, right, bottom = bounds(matches[0])
+    focus(adb)
+    adb("shell", "input", "tap", str((x + right) // 2), str((y + bottom) // 2))
+    time.sleep(1)
+
+
+def navigate(adb, destination):
+    nodes = screen(adb)
+    tap(adb, nodes, "Open navigation drawer")
+    drawer = screen(adb)
+    require(labeled(drawer, "Connected"), "not-connected")
+    tap(adb, drawer, destination)
+    nodes = screen(adb)
+    require(
+        labeled(nodes, destination) and labeled(nodes, "Open navigation drawer"),
+        "wrong-destination",
+    )
+    return nodes
+
+
+def queue_snapshot():
+    config = (Path.home() / ".config/mbrc-runner/desktop.env").read_text()
+    hosts = re.findall(
+        r'^(?:export )?MBRC_DESKTOP_DESTINATION="?quic://([\d.]+):',
+        config,
+        re.MULTILINE,
+    )
+    require(len(hosts) == 1, "missing-paired-host")
+    host = ipaddress.IPv4Address(hosts[0])
+    require(
+        any(
+            host in ipaddress.ip_network(net)
+            for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+        ),
+        "expected-lan-host",
+    )
+    with (
+        socket.create_connection((str(host), 3000), timeout=8) as sock,
+        sock.makefile("rb") as f,
+    ):
+
+        def request(context, data):
+            sock.sendall(
+                json.dumps({"context": context, "data": data}).encode() + b"\r\n"
+            )
+            reply = json.loads(f.readline(MAX_REPLY))
+            require(reply["context"] == context, "unexpected-reply")
+            return reply["data"]
+
+        require(request("player", "Android") == "MusicBee", "unexpected-player")
+        require(
+            request(
+                "protocol",
+                {
+                    "protocol_version": 4,
+                    "no_broadcast": True,
+                    "client_id": "mbrc-runner",
+                },
+            )
+            == 4,
+            "expected-v4",
+        )
+        page = request("nowplayinglist", {"offset": 0, "limit": MAX_QUEUE})
+        require(
+            page["offset"] == 0 and 0 < page["total"] == len(page["data"]) <= MAX_QUEUE,
+            "need-small-nonempty-queue",
+        )
+        return [(t["title"], t["artist"], t["path"]) for t in page["data"]]
+
+
+def list_area(nodes):
+    # The horizontal pager and the vertical list expose the same bounds.
+    lists = [
+        n
+        for n in nodes
+        if n.get("scrollable") == "true"
+        and sum(row.get("clickable") == "true" for row in n) >= 2
+    ]
+    require(len(lists) == 1, "expected-one-list")
+    return lists[0]
+
+
+def check_queue(adb):
+    focus(adb)
+    expected = queue_snapshot()
+    nodes = navigate(adb, "Queue")
+    # Short queues have no scrollable flag. Match whole sibling rows, excluding the mini player.
+    groups = []
+    for parent in nodes:
+        if len(parent) == len(expected) and all(
+            row.get("clickable") == "true" for row in parent
+        ):
+            groups.append(
+                [
+                    [n.get("text") for n in row.iter("node") if n.get("text")]
+                    for row in parent
+                ]
+            )
+    require(queue_snapshot() == expected, "queue-changed")
+    labels = [[v for v in (title, artist) if v] for title, artist, _ in expected]
+    require(
+        all(labels) and groups.count(labels) == 1, "queue-mismatch-or-partially-visible"
+    )
+    return {"matched_rows": len(expected)}
+
+
+def memory(adb):
+    report = adb("shell", "dumpsys", "meminfo", APP)
+    values = {}
+    for key in (
+        "TOTAL PSS",
+        "TOTAL RSS",
+        "Java Heap",
+        "Native Heap",
+        "Graphics",
+        "Code",
+    ):
+        match = re.search(key + r":\s*(\d+)", report)
+        require(match, "incomplete-memory-sample")
+        values[key] = int(match[1])
+    return values
+
+
+def frames(report):
+    result = {}
+    for key in (
+        "Total frames rendered",
+        "Janky frames",
+        "50th percentile",
+        "95th percentile",
+    ):
+        match = re.search(key + r":\s*(\d+)", report)
+        require(match, "missing-frame-counter")
+        result[key] = int(match[1])
+    require(
+        result["Total frames rendered"] > 0
+        and result["Janky frames"] <= result["Total frames rendered"],
+        "invalid-frame-sample",
+    )
+    return result
+
+
+def tracks(adb):
+    nodes = screen(adb)
+    require(
+        labeled(nodes, "Library")
+        and any(
+            n.get("selected") == "true" and labeled(list(n.iter("node")), "Tracks")
+            for n in nodes
+        ),
+        "tracks-not-selected",
+    )
+    return bounds(list_area(nodes))
+
+
+def scroll(adb):
+    tap(adb, navigate(adb, "Library"), "Tracks")
+    area = tracks(adb)
+    left, top, right, bottom = area
+    require(bottom - top >= 400 and right - left >= 300, "list-too-small")
+    x = str((left + right) // 2)
+    y1, y2 = str((3 * top + bottom) // 4), str((top + 3 * bottom) // 4)
+    samples = []
+    for _ in range(BATCHES):
+        require(tracks(adb) == area, "layout-changed")
+        adb("shell", "dumpsys", "gfxinfo", APP, "reset")
+        for start, end in [(y2, y1), (y1, y2)] * 3:
+            focus(adb)
+            adb("shell", "input", "swipe", x, start, x, end, "330")
+            time.sleep(0.45)
+        time.sleep(1)
+        timing = frames(adb("shell", "dumpsys", "gfxinfo", APP))
+        samples.append({"frames": timing, "memory_kib": memory(adb)})
+    require(tracks(adb) == area, "layout-changed")
+    return {"warmup": samples[0], "batches": samples[1:]}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument(
+        "command", choices=["status", "install", "queue", "memory", "scroll"]
+    )
+    parser.add_argument("--transport", type=int, required=True)
+    parser.add_argument("--paired-wireless", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    if args.transport < 1:
+        parser.error("positive ADB transport ID required")
+    report = {
+        "command": args.command,
+        "transport": args.transport,
+        "wireless": args.paired_wireless,
+        "dry_run": args.dry_run,
+        "ok": False,
+    }
+
+    def adb(*command):
+        try:
+            return run(SDK / "platform-tools/adb", "-t", str(args.transport), *command)
+        except sp.CalledProcessError:
+            if command[0] in ("get-devpath", "get-serialno"):
+                raise Failure("transport-unavailable") from None
+            raise Failure("adb-" + command[0] + "-failed") from None
+
+    try:
+        if not args.dry_run:
+            transport(adb, args.paired_wireless)
+            with tempfile.TemporaryDirectory() as temp:
+                folder = Path(temp)
+                report["apk_sha256"], key = installed(adb, folder)
+                if args.command == "install":
+                    report["previous_apk_sha256"] = report.pop("apk_sha256")
+                    report["install_stage"] = "preflight"
+                    update(adb, folder, key, report)
+                elif args.command == "queue":
+                    report.update(check_queue(adb))
+                elif args.command == "memory":
+                    report["memory_kib"] = memory(adb)
+                elif args.command == "scroll":
+                    report.update(scroll(adb))
+        report["ok"] = True
+    except Failure as err:
+        report["error"] = str(err)
+    except (
+        OSError,
+        sp.SubprocessError,
+        KeyError,
+        TypeError,
+        ValueError,
+        ET.ParseError,
+    ) as err:
+        report["error"] = type(err).__name__
+    print(json.dumps(report, sort_keys=True))
+    return 0 if report["ok"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
