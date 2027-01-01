@@ -71,12 +71,35 @@ class NowPlayingViewModelTest : KoinTest {
 
     every { repository.getAll() } returns flowOf(PagingData.empty())
     every { appStateFlow.playingTrack } returns MutableStateFlow<TrackInfo>(BasicTrackInfo())
+    every { connectionStateFlow.connection } returns MutableStateFlow(ConnectionStatus.Connected)
     coEvery { connectionStateFlow.isConnected } returns true
   }
 
   @After
   fun tearDown() {
     stopKoin()
+  }
+
+  @Test
+  fun openQueueRefreshesWhenTheConnectionBecomesReady() = runTest(testDispatcher) {
+    val state = ConnectionState()
+    every { connectionStateFlow.connection } returns state.connection
+    every { connectionStateFlow.isConnected } answers { state.isConnected }
+    assertThat(viewModel.connectionState.value).isEqualTo(ConnectionStatus.Offline)
+    testScheduler.runCurrent()
+    coVerify(exactly = 0) { repository.getRemote() }
+
+    repeat(2) {
+      state.updateConnection(ConnectionStatus.Authenticating)
+      testScheduler.runCurrent()
+      state.updateConnection(ConnectionStatus.Connected)
+      testScheduler.runCurrent()
+      state.updateConnection(ConnectionStatus.Offline)
+      testScheduler.runCurrent()
+    }
+
+    coVerify(exactly = 2) { repository.getRemote() }
+    coVerify(exactly = 0) { userActionUseCase.perform(any()) }
   }
 
   @Test
@@ -601,7 +624,9 @@ class NowPlayingViewModelTest : KoinTest {
         single<MoveManager> { realMoveManager }
         single<QueueControls> { LegacyQueueControls(get(), get()) }
         single<UserActionUseCase> { mockk(relaxed = true) }
-        single<ConnectionStateFlow> { mockk(relaxed = true) }
+        single<ConnectionStateFlow> {
+          ConnectionState().apply { updateConnection(ConnectionStatus.Connected) }
+        }
         single<AppStateFlow> { mockk(relaxed = true) }
         single { SelfMutationTracker({ 0L }, SelfMutationConfig(), get()) }
         singleOf(::NowPlayingViewModel)
@@ -612,13 +637,11 @@ class NowPlayingViewModelTest : KoinTest {
 
       val realRepository: NowPlayingRepository by inject()
       val realUserAction: UserActionUseCase by inject()
-      val realConnectionState: ConnectionStateFlow by inject()
       val realAppState: AppStateFlow by inject()
       val realViewModel: NowPlayingViewModel by inject()
 
       every { realRepository.getAll() } returns flowOf(PagingData.empty())
       every { realAppState.playingTrack } returns MutableStateFlow<TrackInfo>(BasicTrackInfo())
-      coEvery { realConnectionState.isConnected } returns true
       coEvery { realUserAction.perform(any()) } returns Unit
       coEvery { realRepository.move(any(), any()) } returns Unit
 
