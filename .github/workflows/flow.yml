@@ -32,6 +32,7 @@ jobs:
       - name: Test local verification CLI
         run: |
           python3 -I scripts/verification/test_check.py
+          python3 -I scripts/verification/test_device.py
           shellcheck scripts/verification/verify
 
       - name: Set up JDK
