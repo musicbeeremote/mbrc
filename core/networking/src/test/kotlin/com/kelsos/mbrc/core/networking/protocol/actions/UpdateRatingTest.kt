@@ -35,6 +35,16 @@ class UpdateRatingTest {
   }
 
   @Test
+  fun `invalid ratings cannot round to a bomb or a valid half step`() = runTest {
+    for (value in listOf("1e-50", "0.499999999", 3.50000001, "5.0000001")) {
+      updateRating.execute(createMessage(value))
+    }
+    val updates = mutableListOf<TrackRating>()
+    verify(exactly = 4) { stateHandler.updateTrackRating(capture(updates)) }
+    assertThat(updates.map { it.stars }).containsExactly(null, null, null, null)
+  }
+
+  @Test
   fun `empty string explicitly clears the rating`() = runTest {
     // Given
     val message = createMessage("")
