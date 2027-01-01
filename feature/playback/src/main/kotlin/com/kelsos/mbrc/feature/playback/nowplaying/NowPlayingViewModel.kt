@@ -9,6 +9,7 @@ import com.kelsos.mbrc.core.common.catalog.QueueEntry
 import com.kelsos.mbrc.core.common.mvvm.BaseViewModel
 import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.ConnectionStateFlow
+import com.kelsos.mbrc.core.common.state.ConnectionStatus
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
 import com.kelsos.mbrc.core.data.nowplaying.NowPlaying
 import java.io.IOException
@@ -209,7 +210,11 @@ class NowPlayingViewModel(
     )
 
   init {
-    actions.reload(showUserMessage = false)
+    viewModelScope.launch(dispatchers.network) {
+      connectionState.collect { status ->
+        if (status == ConnectionStatus.Connected) actions.reload(showUserMessage = false)
+      }
+    }
     moveManager.onMoveCommit { originalPosition, finalPosition ->
       val generation = connectionStateFlow.connectionGeneration
       viewModelScope.launch(dispatchers.network) {
