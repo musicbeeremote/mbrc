@@ -12,6 +12,7 @@ Thank you for your interest in contributing to MusicBee Remote! This document pr
   - [Code Contributions](#code-contributions)
   - [Translations](#translations)
 - [Development Setup](#development-setup)
+  - [Optional Android Skills](#optional-android-skills)
 - [Code Style](#code-style)
 - [Testing](#testing)
 - [Pull Request Process](#pull-request-process)
@@ -100,6 +101,30 @@ add or update a language.
 
 - **github** - Clean build without Firebase/Crashlytics (recommended for development)
 - **play** - Play Store build with Firebase/Crashlytics
+
+### Optional Android Skills
+
+If you use a coding agent, choose the [Google Android skills](https://developer.android.com/tools/agents/android-skills)
+that fit your task. From the repository root, use the Android CLI to list available
+skills and install one by name.
+
+```bash
+android skills list
+android skills add bitmap-memory-analyzer --project=.
+```
+
+| Task | Suggested skills |
+| --- | --- |
+| Profile memory and scrolling | `android-profiler`, `bitmap-memory-analyzer`, `jetpack-compose-performance` |
+| Investigate unresponsive screens and widget updates | `anr-audit-and-fix`, `glance-appwidget-updates-and-memory` |
+| Review release shrinking | `r8-analyzer` |
+| Review intents and permissions | `android-intent-security`, `android-permissions-security` |
+| Work on adaptive layouts and navigation | `adaptive`, `navigation-3` |
+| Use Android command-line tools | `android-cli` |
+
+Git ignores locally installed skills. The repository includes [`mbrc-check`](.agents/skills/mbrc-check/SKILL.md)
+for [local Android verification](docs/local-android-checks.md). Add an exception in
+`.gitignore` when introducing another project-owned skill under `.agents/skills/`.
 
 ## Code Style
 
