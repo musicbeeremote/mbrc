@@ -25,13 +25,6 @@ class CoverCache(
 ) {
   private val cache = File(app.cacheDir, "covers")
 
-  init {
-    if (!cache.exists()) {
-      val isSuccess = cache.mkdir()
-      Timber.v("Cover cache directory ${cache.absolutePath} created: $isSuccess")
-    }
-  }
-
   suspend fun cache(progress: Progress? = null) {
     val covers = getCachedCovers()
     fetchCovers(covers, progress)
@@ -41,6 +34,9 @@ class CoverCache(
     val covers = albumRepository.getCovers()
     val albumCovers = mutableListOf<AlbumCover>()
     withContext(dispatchers.io) {
+      if (!cache.isDirectory && !cache.mkdirs() && !cache.isDirectory) {
+        throw IOException("Could not create cover cache")
+      }
       val files = cache.listFiles().orEmpty()
         .asSequence()
         .filter { it.length() > 0 }

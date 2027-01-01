@@ -42,6 +42,7 @@ class CoverCacheTest {
     app = ApplicationProvider.getApplicationContext()
     cacheDir = File(app.cacheDir, "covers")
     cacheDir.deleteRecursively()
+    cacheDir.mkdir()
   }
 
   private fun coverCache() =
@@ -60,10 +61,28 @@ class CoverCacheTest {
   }
 
   @Test
-  fun `the cache directory is created on construction`() {
-    coverCache()
+  fun firstSyncCreatesTheCacheDirectory() = runTest(testDispatcher) {
+    assertThat(cacheDir.delete()).isTrue()
+    coEvery { albumRepository.getCovers() } returns emptyList()
+    every { libraryApi.getCovers(any(), any()) } returns flowOf()
+
+    coverCache().cache()
 
     assertThat(cacheDir.isDirectory).isTrue()
+  }
+
+  @Test
+  fun cacheDirectoryEvictedAfterStartupIsRecreatedOnDownload() = runTest(testDispatcher) {
+    val cache = coverCache()
+    assertThat(cacheDir.delete()).isTrue()
+    coEvery { albumRepository.getCovers() } returns listOf(cover)
+    val encoded = "replacement".encodeUtf8().base64()
+    apiReturns(cover to CoverDto(ApiStatus.SUCCESS, encoded, "hash-2"))
+
+    cache.cache()
+
+    assertThat(File(cacheDir, cover.key()).readText()).isEqualTo("replacement")
+    coVerify { albumRepository.updateCovers(listOf(cover.copy(hash = "hash-2"))) }
   }
 
   @Test
