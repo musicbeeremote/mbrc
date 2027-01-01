@@ -34,7 +34,7 @@ class TrackRatingTest {
   }
 
   @Test
-  fun `isBomb returns false when rating is null`() {
+  fun `isBomb returns false when rating is explicitly cleared`() {
     val rating = TrackRating(stars = StarRating.Unrated)
 
     assertThat(rating.isBomb()).isFalse()
@@ -55,7 +55,7 @@ class TrackRatingTest {
   }
 
   @Test
-  fun `isUnrated returns true when rating is null`() {
+  fun `isUnrated returns true when rating is explicitly cleared`() {
     val rating = TrackRating(stars = StarRating.Unrated)
 
     assertThat(rating.isUnrated()).isTrue()

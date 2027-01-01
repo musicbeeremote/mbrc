@@ -160,14 +160,17 @@ class UpdatePluginVersionCommand(private val pluginVersionHandler: PluginVersion
 
 class UpdateRating(private val stateHandler: PlayerStateHandler) : ProtocolAction {
   override suspend fun execute(message: ProtocolMessage) {
-    val value = message.data.toString()
-    val stars = if (value.isEmpty()) {
-      StarRating.Unrated
-    } else {
-      value.toFloatOrNull()?.let(StarRating::fromNumber)
-    }
+    val stars = parseRating(message.data.toString())
     val previousState = stateHandler.playingTrackRating.firstOrNull() ?: TrackRating()
     stateHandler.updateTrackRating(previousState.copy(stars = stars))
+  }
+
+  private fun parseRating(value: String): StarRating? {
+    if (value.isEmpty()) return StarRating.Unrated
+    val decimal = value.toBigDecimalOrNull() ?: return null
+    val number = decimal.toFloat()
+    val rating = StarRating.fromNumber(number) ?: return null
+    return rating.takeIf { decimal.compareTo(number.toBigDecimal()) == 0 }
   }
 }
 
