@@ -102,6 +102,8 @@ to validate command arguments without accessing a device.
 | `scripts/mbrc-device install --transport 1` | Update that installation in place from the latest successful `mbrc-check build` on a clean checkout at the same revision. Require matching artifact hash and signing certificate. |
 | `scripts/mbrc-device memory --transport 1` | Sample the running app's memory categories in KiB. |
 | `scripts/mbrc-device queue --transport 1` | Navigate to Queue and compare visible titles and artists in order against two read-only V4 snapshots. |
+| `scripts/mbrc-device queue-current --transport 1` | Compare the already-open Queue without taps or navigation. |
+| `scripts/mbrc-device queue-watch --transport 1` | Check the open Queue before and after a fresh handshake and queue reconciliation using debug process logs. |
 | `scripts/mbrc-device scroll --transport 1` | Navigate to Tracks, reset app frame counters per batch and report memory and frame times for one warm-up and three measured batches of six alternating swipes. |
 
 Each device command temporarily copies the installed debug APK for verification.
@@ -121,6 +123,13 @@ as the local runner's desktop profile on V4 port 3000. Use a stable, nonempty
 queue that fits on one screen. Identical rendered rows cannot distinguish
 different file paths. A partial list fails the check. Reports contain no
 track metadata, device serial, host address, UI dump or raw logs.
+
+For `queue-watch`, obtain permission for app logs. Wait for the watching
+message on stderr before triggering a separately authorized reconnect.
+Leave Queue untouched. The watcher polls for up to 180 seconds and fails
+if the process changes or the log marker disappears. It never restarts
+MusicBee. Matching counts and rows show reconciliation but cannot identify
+the cause of a reload if someone refreshes manually.
 
 Commands print JSON and exit nonzero on failure. Run
 `python3 -I scripts/verification/test_device.py` for offline fixture tests.

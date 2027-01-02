@@ -10,6 +10,7 @@ import re
 import shutil
 import socket
 import subprocess as sp
+import sys
 import tempfile
 import time
 import xml.etree.ElementTree as ET
@@ -21,6 +22,8 @@ ENV = {"PATH": "/usr/bin", "HOME": str(Path.home())}
 MAX_QUEUE = 100
 MAX_REPLY = 1024 * 1024
 BATCHES = 4
+RECONNECT_SECONDS = 180
+LOG_LINES = 9000
 
 
 class Failure(Exception):
@@ -244,10 +247,18 @@ def list_area(nodes):
     return lists[0]
 
 
-def check_queue(adb):
+def check_queue(adb, *, current=False, baseline=None):
     focus(adb)
     expected = queue_snapshot()
-    nodes = navigate(adb, "Queue")
+    require(baseline is None or expected == baseline, "queue-changed")
+    if current:
+        nodes = screen(adb)
+        require(
+            labeled(nodes, "Queue") and labeled(nodes, "Open navigation drawer"),
+            "wrong-destination",
+        )
+    else:
+        nodes = navigate(adb, "Queue")
     # Short queues have no scrollable flag. Match whole sibling rows, excluding the mini player.
     groups = []
     for parent in nodes:
@@ -266,6 +277,72 @@ def check_queue(adb):
         all(labels) and groups.count(labels) == 1, "queue-mismatch-or-partially-visible"
     )
     return {"matched_rows": len(expected)}
+
+
+def log_records(output):
+    return [
+        line.strip()
+        for line in output.splitlines()
+        if re.match(r"^\s*\d+\.\d+\s", line)
+    ]
+
+
+def refresh_seen(lines, size):
+    handshake = False
+    refreshed = False
+    for line in lines:
+        require("FATAL EXCEPTION" not in line, "app-crash")
+        if "(MessageHandlerImpl.kt:" in line and line.endswith("}: Starting handshake"):
+            handshake = True
+            refreshed = False
+        elif line.endswith("Connection closed by remote"):
+            handshake = refreshed = False
+        elif (
+            handshake
+            and "(NowPlayingDao.kt:" in line
+            and (match := re.search(r"updating (\d+) and inserting (\d+) items$", line))
+        ):
+            refreshed = sum(map(int, match.groups())) == size
+    return refreshed
+
+
+def watch_queue(adb):
+    pid = adb("shell", "pidof", APP)
+    require(pid.isdecimal(), "missing-app-process")
+
+    def logs():
+        require(adb("shell", "pidof", APP) == pid, "app-process-changed")
+        return log_records(
+            adb(
+                "shell",
+                "logcat",
+                "-d",
+                "--pid=" + pid,
+                "-v",
+                "epoch",
+                "-t",
+                str(LOG_LINES),
+            )
+        )
+
+    baseline = queue_snapshot()
+    check_queue(adb, current=True, baseline=baseline)
+    previous = logs()
+    require(previous, "missing-app-logs")
+    marker = previous[-1]
+    require(previous.count(marker) == 1, "ambiguous-log-marker")
+    print("Watching Queue for a reconnect", file=sys.stderr, flush=True)
+    deadline = time.monotonic() + RECONNECT_SECONDS
+    while time.monotonic() < deadline:
+        time.sleep(2)
+        focus(adb)
+        lines = logs()
+        require(lines.count(marker) == 1, "log-window-changed")
+        if refresh_seen(lines[lines.index(marker) + 1 :], len(baseline)):
+            result = check_queue(adb, current=True, baseline=baseline)
+            require(adb("shell", "pidof", APP) == pid, "app-process-changed")
+            return {**result, "refresh_observed": True}
+    raise Failure("refresh-timeout")
 
 
 def memory(adb):
@@ -342,7 +419,16 @@ def scroll(adb):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument(
-        "command", choices=["status", "install", "queue", "memory", "scroll"]
+        "command",
+        choices=[
+            "status",
+            "install",
+            "queue",
+            "queue-current",
+            "queue-watch",
+            "memory",
+            "scroll",
+        ],
     )
     parser.add_argument("--transport", type=int, required=True)
     parser.add_argument("--paired-wireless", action="store_true")
@@ -378,6 +464,10 @@ def main():
                     update(adb, folder, key, report)
                 elif args.command == "queue":
                     report.update(check_queue(adb))
+                elif args.command == "queue-current":
+                    report.update(check_queue(adb, current=True))
+                elif args.command == "queue-watch":
+                    report.update(watch_queue(adb))
                 elif args.command == "memory":
                     report["memory_kib"] = memory(adb)
                 elif args.command == "scroll":
