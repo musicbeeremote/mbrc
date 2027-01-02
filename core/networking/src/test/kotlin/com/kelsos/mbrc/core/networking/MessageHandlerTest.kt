@@ -2,6 +2,8 @@ package com.kelsos.mbrc.core.networking
 
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.client.UiMessage
+import com.kelsos.mbrc.core.common.client.UiMessageQueue
 import com.kelsos.mbrc.core.common.state.AppState
 import com.kelsos.mbrc.core.common.state.ConnectionStatePublisher
 import com.kelsos.mbrc.core.common.state.ConnectionStatus
@@ -12,8 +14,6 @@ import com.kelsos.mbrc.core.networking.ScriptedV4Peer.Exchange
 import com.kelsos.mbrc.core.networking.client.MessageQueue
 import com.kelsos.mbrc.core.networking.client.PendingCommandBuffer
 import com.kelsos.mbrc.core.networking.client.SocketMessage
-import com.kelsos.mbrc.core.networking.client.UiMessage
-import com.kelsos.mbrc.core.networking.client.UiMessageQueue
 import com.kelsos.mbrc.core.networking.protocol.Clock
 import com.kelsos.mbrc.core.networking.protocol.actions.ProtocolPingHandle
 import com.kelsos.mbrc.core.networking.protocol.base.Protocol

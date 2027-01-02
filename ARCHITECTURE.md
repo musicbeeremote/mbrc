@@ -70,7 +70,7 @@ Global application state is managed through dedicated StateFlow holders:
 - **`AppState` / `AppStateFlow`**: Current playing track, position, player status
 - **`ConnectionStateFlow`**: Connection status to MusicBee plugin
 
-The player reads status, current track, position, rating and details through `PlayerObservation`. `ClientObservation` adds connection state. Koin binds both to one `LegacyClient` in `core/networking`. It exposes the existing publishers’ StateFlows directly. Collecting them starts no connection, command pump or additional state cache. The service and widgets keep their existing dependencies.
+The player reads status, current track, position, rating and details through `PlayerObservation`. `ClientObservation` adds connection state. Koin binds both to one `LegacyClient` in `core/networking`. It exposes the existing publishers’ StateFlows directly. Collecting them starts no connection, command pump or additional state cache. Mini controls, Queue, Radio, widgets and media sessions use the same player observation. Lyrics uses `LyricsObservation`, which adds the lyrics flow to that view of the player.
 
 The same client provides `PlaybackControls` for player, lyrics, mini controls and Android media actions. Suspending callers use `send`. Receivers use `enqueue` to submit to the existing outgoing queue. The V4 adapter resolves the command handler on first use and maps feedback changes to the required sequence. Switching directly between love and ban sends a clear followed by the new mark. Volume buttons and sliders share the existing `VolumeModifyUseCase` singleton.
 
@@ -78,11 +78,16 @@ The same client provides `PlaybackControls` for player, lyrics, mini controls an
 
 ### Queue and catalog boundaries
 
-Library, content, playback and misc depend on the catalog contracts in `core/common`.
-Only their tests depend on `core/networking`, so repository tests exercise real V4
-adapters with fake API responses. Detekt rejects networking imports in production
-sources. App wiring, protocol callbacks, services, settings and connection management
-still use V4 networking types through #455.
+Production feature modules depend on client contracts in `core/common`. Tests may
+use V4 adapters with fake API responses. Detekt rejects direct networking and
+raw player state imports in features, app UI, services and the widget observer.
+
+Connection lifecycle, discovery, host resolution and UI notices use shared
+contracts. The app binds the V4 implementations in `core/networking` and keeps
+the protocol callbacks in its adapters. The service limits retries to five attempts within a shared three-minute budget.
+Connect links are parsed locally before confirmation. Only the host resolver
+probes candidates. A future client must supply its own probe and transport
+bindings while preserving the shared connection generation and player state.
 
 `QueueHandler` resolves queries through `TrackRepository` and preserves order, repeated
 paths and the selected start. `QueueWriter` reports the plugin's response. Queue edits,

@@ -10,9 +10,16 @@ import com.kelsos.mbrc.core.common.catalog.Outputs
 import com.kelsos.mbrc.core.common.catalog.PlaybackCatalog
 import com.kelsos.mbrc.core.common.catalog.QueueControls
 import com.kelsos.mbrc.core.common.catalog.QueueWriter
+import com.kelsos.mbrc.core.common.client.DroppedCommandNotice
+import com.kelsos.mbrc.core.common.client.UiMessageQueue
+import com.kelsos.mbrc.core.common.connection.ClientConnectionManager
+import com.kelsos.mbrc.core.common.connection.ClientConnectionUseCase
+import com.kelsos.mbrc.core.common.connection.RemoteServiceDiscovery
+import com.kelsos.mbrc.core.common.connectlink.HostResolver
 import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
 import com.kelsos.mbrc.core.common.state.ClientObservation
+import com.kelsos.mbrc.core.common.state.LyricsObservation
 import com.kelsos.mbrc.core.common.state.PlayerObservation
 import com.kelsos.mbrc.core.networking.api.ContentApi
 import com.kelsos.mbrc.core.networking.api.ContentApiImpl
@@ -24,12 +31,10 @@ import com.kelsos.mbrc.core.networking.api.PlaybackApi
 import com.kelsos.mbrc.core.networking.api.PlaybackApiImpl
 import com.kelsos.mbrc.core.networking.api.QueueApi
 import com.kelsos.mbrc.core.networking.api.QueueApiImpl
-import com.kelsos.mbrc.core.networking.client.DroppedCommandNotice
 import com.kelsos.mbrc.core.networking.client.DroppedCommandNoticeImpl
 import com.kelsos.mbrc.core.networking.client.MessageQueue
 import com.kelsos.mbrc.core.networking.client.MessageQueueImpl
 import com.kelsos.mbrc.core.networking.client.PendingCommandBuffer
-import com.kelsos.mbrc.core.networking.client.UiMessageQueue
 import com.kelsos.mbrc.core.networking.client.UiMessageQueueImpl
 import com.kelsos.mbrc.core.networking.connectlink.PluginProbe
 import com.kelsos.mbrc.core.networking.connectlink.ReachableHostFinder
@@ -44,7 +49,6 @@ import com.kelsos.mbrc.core.networking.discovery.LocalInterface
 import com.kelsos.mbrc.core.networking.discovery.MdnsBrowser
 import com.kelsos.mbrc.core.networking.discovery.MulticastSockets
 import com.kelsos.mbrc.core.networking.discovery.NetworkInterfaces
-import com.kelsos.mbrc.core.networking.discovery.RemoteServiceDiscovery
 import com.kelsos.mbrc.core.networking.discovery.RemoteServiceDiscoveryImpl
 import com.kelsos.mbrc.core.networking.discovery.Subnet
 import com.kelsos.mbrc.core.networking.protocol.Clock
@@ -112,6 +116,7 @@ val networkingModule = module {
   singleOf(::LegacyPlaybackControls)
   singleOf(::LegacyClient) {
     bind<PlayerObservation>()
+    bind<LyricsObservation>()
     bind<ClientObservation>()
     bind<PlaybackControls>()
   }
@@ -162,7 +167,7 @@ val networkingModule = module {
 
   // Connect links (QR code)
   singleOf(::SocketPluginProbe) { bind<PluginProbe>() }
-  singleOf(::ReachableHostFinder)
+  singleOf(::ReachableHostFinder) { bind<HostResolver>() }
 
   // Domain-specific API implementations
   singleOf(::LegacyLibraryCatalog) { bind<LibraryCatalog>() }

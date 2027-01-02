@@ -1,10 +1,10 @@
 package com.kelsos.mbrc.core.networking
 
-import com.kelsos.mbrc.core.networking.discovery.DiscoveryStop
+import com.kelsos.mbrc.core.common.connection.DiscoveryStop
 
 /**
  * Extended connection provider that includes discovery functionality.
- * Used by ClientConnectionManager to get or discover connections.
+ * Supplies a saved connection or discovers a host.
  */
 interface ConnectionProvider : DefaultConnectionProvider {
   /**

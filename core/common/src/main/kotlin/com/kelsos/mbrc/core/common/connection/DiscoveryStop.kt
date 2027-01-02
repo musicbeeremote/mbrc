@@ -1,4 +1,4 @@
-package com.kelsos.mbrc.core.networking.discovery
+package com.kelsos.mbrc.core.common.connection
 
 import com.kelsos.mbrc.core.common.data.ConnectionSettings
 
@@ -16,13 +16,12 @@ sealed interface DiscoveryStop {
    */
   object LocalNetworkDenied : DiscoveryStop
 
-  /**
-   * Discovery succeeded and found at least one MusicBee host. [settings]
-   * is guaranteed non-empty and de-duplicated by address.
-   */
-  class Complete(val settings: List<ConnectionSettings>) : DiscoveryStop {
+  /** Keep the first announcement for each endpoint in discovery order. */
+  class Complete(settings: List<ConnectionSettings>) : DiscoveryStop {
+    val settings = settings.distinctBy { it.address to it.port }
+
     init {
-      require(settings.isNotEmpty()) { "Complete requires at least one connection" }
+      require(this.settings.isNotEmpty()) { "Complete requires at least one connection" }
     }
 
     /** First host found, used by single-host callers (e.g. auto-connect). */

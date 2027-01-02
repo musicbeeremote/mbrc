@@ -70,8 +70,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.kelsos.mbrc.core.common.connection.DiscoveryStop
 import com.kelsos.mbrc.core.common.data.ConnectionSettings
-import com.kelsos.mbrc.core.networking.discovery.DiscoveryStop
 import com.kelsos.mbrc.core.ui.compose.DynamicScreenScaffold
 import com.kelsos.mbrc.core.ui.compose.FabItem
 import com.kelsos.mbrc.core.ui.compose.FabState

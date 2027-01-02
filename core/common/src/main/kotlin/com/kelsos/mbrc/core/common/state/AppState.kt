@@ -4,9 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-interface AppStateFlow : PlayerObservation {
-  val lyrics: StateFlow<List<String>>
-}
+interface AppStateFlow : LyricsObservation
 
 interface AppStatePublisher : AppStateFlow {
   fun updatePlayerStatus(status: PlayerStatusModel)

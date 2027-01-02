@@ -1,11 +1,11 @@
 package com.kelsos.mbrc.feature.settings.domain
 
 import com.google.common.truth.Truth.assertWithMessage
+import com.kelsos.mbrc.core.common.connection.ClientConnectionUseCase
+import com.kelsos.mbrc.core.common.connection.UserConnectPreparer
 import com.kelsos.mbrc.core.common.data.ConnectionSettings
 import com.kelsos.mbrc.core.common.test.testDispatcher
 import com.kelsos.mbrc.core.common.test.testDispatchers
-import com.kelsos.mbrc.core.networking.ClientConnectionUseCase
-import com.kelsos.mbrc.core.networking.UserConnectPreparer
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder

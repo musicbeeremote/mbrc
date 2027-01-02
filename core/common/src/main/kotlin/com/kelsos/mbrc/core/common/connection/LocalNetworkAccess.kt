@@ -1,4 +1,4 @@
-package com.kelsos.mbrc.core.networking
+package com.kelsos.mbrc.core.common.connection
 
 /**
  * Whether the app is allowed to reach MusicBee over the local network.

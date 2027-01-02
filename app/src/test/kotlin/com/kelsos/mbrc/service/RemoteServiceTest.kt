@@ -9,11 +9,11 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import com.kelsos.mbrc.core.common.connection.ClientConnectionManager
 import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.ConnectionStateFlow
 import com.kelsos.mbrc.core.common.state.PlayerState
 import com.kelsos.mbrc.core.common.state.PlayerStatusModel
-import com.kelsos.mbrc.core.networking.ClientConnectionManager
 import com.kelsos.mbrc.service.mediasession.AppNotificationManager
 import com.kelsos.mbrc.state.AppStateManager
 import io.mockk.every

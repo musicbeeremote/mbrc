@@ -1,6 +1,6 @@
 package com.kelsos.mbrc.adapters
 
-import com.kelsos.mbrc.core.common.state.AppStateFlow
+import com.kelsos.mbrc.core.common.state.PlayerObservation
 import com.kelsos.mbrc.core.common.state.PlayerState
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
 import com.kelsos.mbrc.core.platform.state.toPlayingTrack
@@ -18,13 +18,13 @@ import kotlinx.coroutines.launch
  * for the new track is still on its way: the plugin sends the metadata and the artwork as two
  * separate messages. The callback therefore handed the widget each new title paired with the
  * previous track's cover, and nothing corrected it when the artwork arrived, because the cover
- * message only ever updated [AppStateFlow] (issue 369).
+ * message only ever updated [PlayerObservation] (issue 369).
  *
  * Collecting the state instead means the widget is told about both messages, and there is no longer
  * a second update path that can drift from the first.
  */
 class WidgetStateObserver(
-  private val appState: AppStateFlow,
+  private val appState: PlayerObservation,
   private val widgetUpdater: WidgetUpdater,
   private val dispatchers: AppCoroutineDispatchers
 ) {

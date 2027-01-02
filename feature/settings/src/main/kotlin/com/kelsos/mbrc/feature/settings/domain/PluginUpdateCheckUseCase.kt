@@ -1,7 +1,7 @@
 package com.kelsos.mbrc.feature.settings.domain
 
-import com.kelsos.mbrc.core.networking.client.UiMessage
-import com.kelsos.mbrc.core.networking.client.UiMessageQueue
+import com.kelsos.mbrc.core.common.client.UiMessage
+import com.kelsos.mbrc.core.common.client.UiMessageQueue
 import java.io.IOException
 import java.time.Instant
 import java.time.temporal.ChronoUnit

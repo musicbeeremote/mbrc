@@ -23,7 +23,6 @@ dependencies {
   implementation(project(":core:platform"))
   implementation(project(":core:ui"))
   implementation(project(":core:data"))
-  implementation(project(":core:networking"))
   implementation(project(":core:queue"))
 
   implementation(platform(libs.androidx.compose.bom))
@@ -44,6 +43,7 @@ dependencies {
 
   implementation(libs.squareup.okhttp)
 
+  testImplementation(project(":core:networking"))
   testImplementation(testFixtures(project(":core:common")))
   testImplementation(libs.androidx.arch.core.testing)
   testImplementation(libs.bundles.unit.test)

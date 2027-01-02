@@ -7,9 +7,9 @@ import com.kelsos.mbrc.core.common.catalog.FinalIndex
 import com.kelsos.mbrc.core.common.catalog.QueueControls
 import com.kelsos.mbrc.core.common.catalog.QueueEntry
 import com.kelsos.mbrc.core.common.mvvm.BaseViewModel
-import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.ConnectionStateFlow
 import com.kelsos.mbrc.core.common.state.ConnectionStatus
+import com.kelsos.mbrc.core.common.state.PlayerObservation
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
 import com.kelsos.mbrc.core.data.nowplaying.NowPlaying
 import java.io.IOException
@@ -176,7 +176,7 @@ class NowPlayingViewModel(
   moveManager: MoveManager,
   controls: QueueControls,
   connectionStateFlow: ConnectionStateFlow,
-  appState: AppStateFlow
+  appState: PlayerObservation
 ) : BaseViewModel<NowPlayingUiMessages>() {
   val tracks: Flow<PagingData<NowPlaying>> = repository.getAll().cachedIn(viewModelScope)
   val playingTrack = appState.playingTrack

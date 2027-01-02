@@ -10,9 +10,9 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import com.kelsos.mbrc.core.common.connectlink.ConnectLink
+import com.kelsos.mbrc.core.common.connectlink.ConnectLinkError
 import com.kelsos.mbrc.core.common.data.ConnectionSettings
-import com.kelsos.mbrc.core.networking.connectlink.ConnectLink
-import com.kelsos.mbrc.core.networking.connectlink.ConnectLinkError
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

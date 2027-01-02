@@ -11,9 +11,9 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import com.kelsos.mbrc.R
-import com.kelsos.mbrc.core.networking.client.DroppedCommandNotice
-import com.kelsos.mbrc.core.networking.client.UiMessage
-import com.kelsos.mbrc.core.networking.client.UiMessageQueue
+import com.kelsos.mbrc.core.common.client.DroppedCommandNotice
+import com.kelsos.mbrc.core.common.client.UiMessage
+import com.kelsos.mbrc.core.common.client.UiMessageQueue
 
 private const val PLUGIN_RELEASES_URL = "https://github.com/musicbeeremote/plugin/releases"
 

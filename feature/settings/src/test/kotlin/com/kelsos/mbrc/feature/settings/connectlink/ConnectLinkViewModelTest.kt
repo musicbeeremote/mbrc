@@ -4,12 +4,14 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import com.kelsos.mbrc.core.common.client.UiMessage
+import com.kelsos.mbrc.core.common.connectlink.ConnectLink
+import com.kelsos.mbrc.core.common.connectlink.ConnectLinkError
+import com.kelsos.mbrc.core.common.connectlink.HostResolver
 import com.kelsos.mbrc.core.common.data.ConnectionSettings
 import com.kelsos.mbrc.core.common.state.ConnectionStateFlow
 import com.kelsos.mbrc.core.common.state.ConnectionStatus
-import com.kelsos.mbrc.core.networking.client.UiMessage
 import com.kelsos.mbrc.core.networking.client.UiMessageQueueImpl
-import com.kelsos.mbrc.core.networking.connectlink.ConnectLinkError
 import com.kelsos.mbrc.core.networking.connectlink.PluginProbe
 import com.kelsos.mbrc.core.networking.connectlink.ReachableHostFinder
 import com.kelsos.mbrc.feature.settings.domain.ConnectionRepository
@@ -88,7 +90,7 @@ class ConnectLinkViewModelTest {
   private lateinit var viewModel: ConnectLinkViewModel
 
   private fun viewModelWith(
-    finder: ReachableHostFinder = ReachableHostFinder(probe),
+    finder: HostResolver = ReachableHostFinder(probe),
     state: SavedStateHandle = savedState
   ) = ConnectLinkViewModel(
     state,
@@ -117,6 +119,28 @@ class ConnectLinkViewModelTest {
   @After
   fun tearDown() {
     Dispatchers.resetMain()
+  }
+
+  @Test
+  fun `only confirmation passes the complete link to the resolver`() = runTest(dispatcher) {
+    val received = mutableListOf<ConnectLink>()
+    val id = "3f2b8c1e-9d4a-4b6f-8e2d-1a7c5b9e0f34"
+    val resolver = HostResolver { link ->
+      received.add(link)
+      null
+    }
+    viewModel = viewModelWith(finder = resolver)
+    open("$twoHostLink&id=$id&c=482913")
+    val expected = confirm().link
+    assertThat(received).isEmpty()
+
+    viewModel.connect()
+    advanceUntilIdle()
+
+    assertThat(received).containsExactly(expected)
+    assertThat(expected.serverId).isEqualTo(id)
+    assertThat(expected.pairingCode).isEqualTo("482913")
+    assertThat(switcher.switches).isEmpty()
   }
 
   @Test

@@ -4,22 +4,22 @@ import android.app.Application
 import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.client.UiMessage
+import com.kelsos.mbrc.core.common.client.UiMessageQueue
+import com.kelsos.mbrc.core.common.connection.ClientConnectionUseCase
+import com.kelsos.mbrc.core.common.connection.LocalNetworkAccess
 import com.kelsos.mbrc.core.common.state.ConnectionStatePublisher
 import com.kelsos.mbrc.core.common.state.ConnectionStatus
 import com.kelsos.mbrc.core.common.test.coroutineTestTimeout
 import com.kelsos.mbrc.core.common.test.testDispatcher
 import com.kelsos.mbrc.core.common.test.testDispatcherModule
-import com.kelsos.mbrc.core.networking.ClientConnectionUseCase
-import com.kelsos.mbrc.core.networking.ConnectionCycleInfo
-import com.kelsos.mbrc.core.networking.LocalNetworkAccess
-import com.kelsos.mbrc.core.networking.client.UiMessage
-import com.kelsos.mbrc.core.networking.client.UiMessageQueue
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -281,12 +281,47 @@ class ServiceLifecycleManagerImplTest : KoinTest {
   }
 
   @Test
-  fun `reconnection gives up inside the three minute budget`() {
-    val attempts = ServiceLifecycleManagerImpl.MAX_RECONNECTION_CYCLES *
-      ServiceLifecycleManagerImpl.ATTEMPT_WORST_CASE_MS
-    val total = totalBackoff() + attempts
+  fun `budget cancels a slow attempt and stops the service once`() = runTest(testDispatcher) {
+    val budget = ServiceLifecycleManagerImpl.RECONNECTION_BUDGET_MS
+    var cancelled = false
+    coEvery { connectionUseCase.connect(any(), any()) } coAnswers {
+      try {
+        delay(budget)
+        false
+      } finally {
+        cancelled = true
+      }
+    }
+    ServiceState.setRunning(true)
+    serviceLifecycleManager.onConnectionLost()
 
-    assertThat(total).isAtMost(ServiceLifecycleManagerImpl.RECONNECTION_BUDGET_MS)
+    testDispatcher.scheduler.advanceTimeBy(budget - 1)
+    assertThat(cancelled).isFalse()
+    verify(exactly = 0) { application.stopService(any()) }
+
+    testDispatcher.scheduler.advanceTimeBy(1)
+    testDispatcher.scheduler.runCurrent()
+    assertThat(cancelled).isTrue()
+    assertThat(serviceLifecycleManager.isStopPending).isTrue()
+
+    testDispatcher.scheduler.advanceTimeBy(budget)
+    coVerify(exactly = 1) { connectionUseCase.connect(any(), any()) }
+    verify(exactly = 1) { application.stopService(any()) }
+  }
+
+  @Test
+  fun `success just before the deadline keeps the service alive`() = runTest(testDispatcher) {
+    val budget = ServiceLifecycleManagerImpl.RECONNECTION_BUDGET_MS
+    coEvery { connectionUseCase.connect(any(), any()) } coAnswers {
+      delay(budget - firstBackoff - 1)
+      true
+    }
+    ServiceState.setRunning(true)
+    serviceLifecycleManager.onConnectionLost()
+    testDispatcher.scheduler.advanceTimeBy(budget + 1)
+
+    coVerify(exactly = 1) { connectionUseCase.connect(any(), any()) }
+    verify(exactly = 0) { application.stopService(any()) }
   }
 
   /**

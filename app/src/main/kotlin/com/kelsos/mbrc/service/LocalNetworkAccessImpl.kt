@@ -4,7 +4,7 @@ import android.app.Application
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
-import com.kelsos.mbrc.core.networking.LocalNetworkAccess
+import com.kelsos.mbrc.core.common.connection.LocalNetworkAccess
 
 class LocalNetworkAccessImpl(private val application: Application) : LocalNetworkAccess {
   override fun isPermitted(): Boolean {

@@ -15,7 +15,6 @@ android {
 dependencies {
   implementation(project(":core:common"))
   implementation(project(":core:ui"))
-  implementation(project(":core:networking"))
 
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.bundles.androidx.compose)

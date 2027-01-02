@@ -7,9 +7,9 @@ import com.kelsos.mbrc.core.common.mvvm.UiMessageBase
 import com.kelsos.mbrc.core.common.playback.PlaybackCommand
 import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.settings.ArtistDisplaySettings
-import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
 import com.kelsos.mbrc.core.common.state.ConnectionStateFlow
+import com.kelsos.mbrc.core.common.state.PlayerObservation
 import com.kelsos.mbrc.core.common.state.PlayerState
 import com.kelsos.mbrc.core.common.state.PlayingPosition
 import com.kelsos.mbrc.core.common.state.TrackInfo
@@ -31,7 +31,7 @@ sealed interface MiniControlUiMessages : UiMessageBase {
 }
 
 class MiniControlViewModel(
-  appState: AppStateFlow,
+  appState: PlayerObservation,
   private val controls: PlaybackControls,
   private val connectionStateFlow: ConnectionStateFlow,
   private val dispatchers: AppCoroutineDispatchers,

@@ -4,9 +4,9 @@ import androidx.paging.PagingData
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
-import com.kelsos.mbrc.core.common.state.AppState
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
 import com.kelsos.mbrc.core.common.state.ConnectionStateFlow
+import com.kelsos.mbrc.core.common.state.PlayerObservation
 import com.kelsos.mbrc.core.common.test.testDispatcher
 import com.kelsos.mbrc.core.common.test.testDispatcherModule
 import com.kelsos.mbrc.core.common.utilities.AppError
@@ -41,7 +41,7 @@ class RadioViewModelTest : KoinTest {
       single<RadioRepository> { mockk(relaxed = true) }
       single<PathQueueUseCase> { mockk(relaxed = true) }
       single<ConnectionStateFlow> { mockk(relaxed = true) }
-      single<AppState> {
+      single<PlayerObservation> {
         mockk(relaxed = true) {
           every { playingTrack } returns MutableStateFlow(BasicTrackInfo())
         }

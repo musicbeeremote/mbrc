@@ -4,7 +4,7 @@ import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.ClientObservation
 import com.kelsos.mbrc.core.common.state.ConnectionStateFlow
-import com.kelsos.mbrc.core.common.state.PlayerObservation
+import com.kelsos.mbrc.core.common.state.LyricsObservation
 
 internal class LegacyClient(
   state: AppStateFlow,
@@ -12,5 +12,5 @@ internal class LegacyClient(
   controls: LegacyPlaybackControls
 ) : ClientObservation,
   PlaybackControls by controls,
-  PlayerObservation by state,
+  LyricsObservation by state,
   ConnectionStateFlow by connection

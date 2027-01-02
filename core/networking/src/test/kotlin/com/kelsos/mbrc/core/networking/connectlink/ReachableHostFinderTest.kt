@@ -2,15 +2,22 @@ package com.kelsos.mbrc.core.networking.connectlink
 
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import com.kelsos.mbrc.core.common.connectlink.ConnectLink
+import com.kelsos.mbrc.core.common.connectlink.HostResolver
+import com.kelsos.mbrc.core.networking.networkingModule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import org.koin.dsl.koinApplication
+import org.koin.dsl.module
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReachableHostFinderTest {
+
+  private fun link(vararg hosts: String) = ConnectLink(hosts.toList(), 3000, null, null, null)
 
   /** Each address answers [Pair.second] after [Pair.first] ms; an unlisted one fails at once. */
   private class ScriptedProbe(private val replies: Map<String, Pair<Long, Boolean>>) : PluginProbe {
@@ -18,6 +25,21 @@ class ReachableHostFinderTest {
       val (after, answered) = replies[address] ?: return false
       delay(after)
       return answered
+    }
+  }
+
+  @Test
+  fun sharedResolverUsesTheConfiguredProbe() = runTest {
+    val probe = module {
+      single<PluginProbe> { PluginProbe { host, port -> host == "10.0.0.2" && port == 3000 } }
+    }
+    val application = koinApplication { modules(networkingModule, probe) }
+    try {
+      val resolver = application.koin.get<HostResolver>()
+      assertThat(resolver.firstReachable(link("10.0.0.1", "10.0.0.2")))
+        .isEqualTo("10.0.0.2")
+    } finally {
+      application.close()
     }
   }
 
@@ -32,7 +54,7 @@ class ReachableHostFinderTest {
 
     val winner = ReachableHostFinder(
       probe
-    ).firstReachable(listOf("192.168.1.5", "172.20.48.1"), 3000)
+    ).firstReachable(link("192.168.1.5", "172.20.48.1"))
 
     assertThat(winner).isEqualTo("192.168.1.5")
   }
@@ -48,7 +70,7 @@ class ReachableHostFinderTest {
 
     val winner = ReachableHostFinder(
       probe
-    ).firstReachable(listOf("172.20.48.1", "192.168.1.5"), 3000)
+    ).firstReachable(link("172.20.48.1", "192.168.1.5"))
 
     assertThat(winner).isEqualTo("192.168.1.5")
     assertWithMessage("every address is probed at once, so the wait is one timeout, not their sum")
@@ -60,7 +82,7 @@ class ReachableHostFinderTest {
   fun `no answering address gives no winner`() = runTest {
     val probe = ScriptedProbe(mapOf("10.0.0.3" to (100L to false)))
 
-    assertThat(ReachableHostFinder(probe).firstReachable(listOf("10.0.0.3", "10.0.0.4"), 3000))
+    assertThat(ReachableHostFinder(probe).firstReachable(link("10.0.0.3", "10.0.0.4")))
       .isNull()
   }
 
@@ -83,7 +105,7 @@ class ReachableHostFinderTest {
 
     val winner = ReachableHostFinder(
       probe
-    ).firstReachable(listOf("10.0.0.3", "10.0.0.4", "10.0.0.5"), 3000)
+    ).firstReachable(link("10.0.0.3", "10.0.0.4", "10.0.0.5"))
 
     assertThat(winner).isEqualTo("10.0.0.3")
     assertWithMessage("a probe left open holds one of the plugin's per-IP connection slots")
