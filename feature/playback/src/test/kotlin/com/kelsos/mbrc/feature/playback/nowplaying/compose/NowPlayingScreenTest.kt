@@ -30,6 +30,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.state.PlayerState
 import com.kelsos.mbrc.core.data.nowplaying.NowPlaying
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
@@ -301,6 +302,7 @@ private fun TestNowPlayingContent(
   NowPlayingContent(
     tracks = tracks,
     playingTrackPath = "",
+    playerState = PlayerState.Stopped,
     trackCount = trackCount,
     isRefreshing = false,
     isConnected = isConnected,

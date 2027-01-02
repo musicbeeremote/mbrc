@@ -80,9 +80,11 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.kelsos.mbrc.core.common.state.ConnectionStatus
+import com.kelsos.mbrc.core.common.state.PlayerState
 import com.kelsos.mbrc.core.data.nowplaying.NowPlaying
 import com.kelsos.mbrc.core.ui.compose.ActionItem
 import com.kelsos.mbrc.core.ui.compose.AudioBarsIndicator
+import com.kelsos.mbrc.core.ui.compose.AudioBarsState
 import com.kelsos.mbrc.core.ui.compose.DragDropState
 import com.kelsos.mbrc.core.ui.compose.DynamicScreenScaffold
 import com.kelsos.mbrc.core.ui.compose.EmptyScreen
@@ -114,6 +116,7 @@ fun NowPlayingScreen(
   viewModel: NowPlayingViewModel = koinViewModel()
 ) {
   val tracks = viewModel.tracks.collectAsLazyPagingItems()
+  val playerState by viewModel.playerState.collectAsStateWithLifecycle(PlayerState.Undefined)
   val playingTrack by viewModel.playingTrack.collectAsStateWithLifecycle()
   val playingTrackIndex by viewModel.playingTrackIndex.collectAsStateWithLifecycle()
   val connectionState by viewModel.connectionState.collectAsStateWithLifecycle(
@@ -207,6 +210,7 @@ fun NowPlayingScreen(
       NowPlayingContent(
         tracks = tracks,
         playingTrackPath = playingTrack.path,
+        playerState = playerState,
         playingTrackIndex = playingTrackIndex,
         trackCount = trackCount,
         isRefreshing = isRefreshing,
@@ -370,6 +374,7 @@ internal fun SyncProgressBar(syncProgress: SyncProgress?) {
 internal fun NowPlayingContent(
   tracks: LazyPagingItems<NowPlaying>,
   playingTrackPath: String,
+  playerState: PlayerState,
   trackCount: Int,
   isRefreshing: Boolean,
   isConnected: Boolean,
@@ -434,6 +439,7 @@ internal fun NowPlayingContent(
             dragDropState = dragDropState,
             tracks = tracks,
             playingTrackPath = playingTrackPath,
+            playerState = playerState,
             isConnected = isConnected,
             onTrackClick = onTrackClick,
             onTrackRemove = onTrackRemove,
@@ -481,6 +487,7 @@ private fun NowPlayingTrackList(
   dragDropState: DragDropState,
   tracks: LazyPagingItems<NowPlaying>,
   playingTrackPath: String,
+  playerState: PlayerState,
   isConnected: Boolean,
   onTrackClick: (Int) -> Unit,
   onTrackRemove: (Int) -> Unit,
@@ -538,7 +545,7 @@ private fun NowPlayingTrackList(
         val srcIdx = sourceIndexFor(slot, dragDropState, tracks, draggedId)
         val track = tracks[srcIdx]
         val isDragging = slot == dragDropState.draggingItemIndex
-        val isPlaying = track?.path == playingTrackPath
+        val bars = AudioBarsState.forTrack(track?.path, playingTrackPath, isConnected, playerState)
 
         if (track == null) {
           NowPlayingPlaceholderItem()
@@ -546,7 +553,7 @@ private fun NowPlayingTrackList(
           SwipeableNowPlayingItem(
             track = track,
             index = srcIdx,
-            isPlaying = isPlaying,
+            bars = bars,
             isDragging = isDragging,
             dragDropState = dragDropState,
             onClick = { onTrackClick(srcIdx) },
@@ -557,7 +564,7 @@ private fun NowPlayingTrackList(
         } else {
           NowPlayingTrackItem(
             track = track,
-            isPlaying = isPlaying,
+            bars = bars,
             isDragging = false,
             onClick = { onTrackClick(srcIdx) },
             onGoToAlbum = onGoToAlbum?.let { callback -> { callback(track.path) } },
@@ -637,7 +644,7 @@ private fun NowPlayingPlaceholderItem() {
 private fun LazyItemScope.SwipeableNowPlayingItem(
   track: NowPlaying,
   index: Int,
-  isPlaying: Boolean,
+  bars: AudioBarsState,
   isDragging: Boolean,
   dragDropState: DragDropState,
   onClick: () -> Unit,
@@ -697,7 +704,7 @@ private fun LazyItemScope.SwipeableNowPlayingItem(
   ) {
     NowPlayingTrackItem(
       track = track,
-      isPlaying = isPlaying,
+      bars = bars,
       isDragging = isDragging,
       onClick = onClick,
       onRemove = onRemove,
@@ -711,7 +718,7 @@ private fun LazyItemScope.SwipeableNowPlayingItem(
 @Composable
 fun NowPlayingTrackItem(
   track: NowPlaying,
-  isPlaying: Boolean,
+  bars: AudioBarsState,
   isDragging: Boolean,
   onClick: () -> Unit,
   onGoToAlbum: (() -> Unit)?,
@@ -727,7 +734,8 @@ fun NowPlayingTrackItem(
     label = "drag_elevation"
   )
 
-  val backgroundColor = if (isPlaying) {
+  val isCurrentTrack = bars != AudioBarsState.Hidden
+  val backgroundColor = if (isCurrentTrack) {
     MaterialTheme.colorScheme.surfaceContainerHighest
   } else {
     MaterialTheme.colorScheme.surface
@@ -751,7 +759,7 @@ fun NowPlayingTrackItem(
           .width(4.dp)
           .fillMaxHeight()
           .background(
-            if (isPlaying) MaterialTheme.colorScheme.primary else Color.Transparent
+            if (isCurrentTrack) MaterialTheme.colorScheme.primary else Color.Transparent
           )
       )
 
@@ -762,8 +770,9 @@ fun NowPlayingTrackItem(
         verticalAlignment = Alignment.CenterVertically
       ) {
         // Playing indicator - animated audio bars
-        if (isPlaying) {
+        if (isCurrentTrack) {
           AudioBarsIndicator(
+            animated = bars == AudioBarsState.Playing,
             color = MaterialTheme.colorScheme.primary,
             barMaxHeight = 18.dp,
             modifier = Modifier.size(24.dp)
@@ -779,7 +788,7 @@ fun NowPlayingTrackItem(
           Text(
             text = track.title,
             style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Normal,
+            fontWeight = if (isCurrentTrack) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             color = MaterialTheme.colorScheme.onSurface

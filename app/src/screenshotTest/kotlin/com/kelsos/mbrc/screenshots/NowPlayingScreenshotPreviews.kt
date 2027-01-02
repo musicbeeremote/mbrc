@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.kelsos.mbrc.core.data.nowplaying.NowPlaying
+import com.kelsos.mbrc.core.ui.compose.AudioBarsState
 import com.kelsos.mbrc.core.ui.compose.EmptyScreen
 import com.kelsos.mbrc.core.ui.theme.RemoteTheme
 import com.kelsos.mbrc.feature.playback.nowplaying.compose.NowPlayingTrackItem
@@ -30,7 +31,7 @@ fun NowPlayingTrackItemLight() {
           path = "/music/queen/bohemian_rhapsody.mp3",
           position = 1
         ),
-        isPlaying = false,
+        bars = AudioBarsState.Hidden,
         isDragging = false,
         onClick = {},
         onGoToAlbum = {},
@@ -55,7 +56,7 @@ fun NowPlayingTrackItemDark() {
           path = "/music/queen/bohemian_rhapsody.mp3",
           position = 1
         ),
-        isPlaying = false,
+        bars = AudioBarsState.Hidden,
         isDragging = false,
         onClick = {},
         onGoToAlbum = {},
@@ -82,7 +83,7 @@ fun NowPlayingTrackItemPlayingLight() {
           path = "/music/led_zeppelin/stairway.mp3",
           position = 5
         ),
-        isPlaying = true,
+        bars = AudioBarsState.Playing,
         isDragging = false,
         onClick = {},
         onGoToAlbum = {},
@@ -107,7 +108,7 @@ fun NowPlayingTrackItemPlayingDark() {
           path = "/music/led_zeppelin/stairway.mp3",
           position = 5
         ),
-        isPlaying = true,
+        bars = AudioBarsState.Playing,
         isDragging = false,
         onClick = {},
         onGoToAlbum = {},
@@ -134,7 +135,7 @@ fun NowPlayingTrackItemDraggingLight() {
           path = "/music/eagles/hotel_california.mp3",
           position = 3
         ),
-        isPlaying = false,
+        bars = AudioBarsState.Hidden,
         isDragging = true,
         onClick = {},
         onGoToAlbum = {},
@@ -159,7 +160,7 @@ fun NowPlayingTrackItemDraggingDark() {
           path = "/music/eagles/hotel_california.mp3",
           position = 3
         ),
-        isPlaying = false,
+        bars = AudioBarsState.Hidden,
         isDragging = true,
         onClick = {},
         onGoToAlbum = {},
