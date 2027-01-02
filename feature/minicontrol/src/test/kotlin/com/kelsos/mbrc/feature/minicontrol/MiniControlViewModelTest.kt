@@ -6,9 +6,9 @@ import com.google.common.truth.Truth.assertThat
 import com.kelsos.mbrc.core.common.playback.PlaybackCommand
 import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.settings.ArtistDisplaySettings
-import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
 import com.kelsos.mbrc.core.common.state.ConnectionStateFlow
+import com.kelsos.mbrc.core.common.state.PlayerObservation
 import com.kelsos.mbrc.core.common.state.PlayerState
 import com.kelsos.mbrc.core.common.state.PlayerStatusModel
 import com.kelsos.mbrc.core.common.state.PlayingPosition
@@ -41,7 +41,7 @@ class MiniControlViewModelTest : KoinTest {
 
   private val testModule =
     module {
-      single<AppStateFlow> { mockk(relaxed = true) }
+      single<PlayerObservation> { mockk(relaxed = true) }
       single<PlaybackControls> { mockk(relaxed = true) }
       single<ConnectionStateFlow> { mockk(relaxed = true) }
       single<ArtistDisplaySettings> {
@@ -53,7 +53,7 @@ class MiniControlViewModelTest : KoinTest {
     }
 
   private val viewModel: MiniControlViewModel by inject()
-  private val appStateFlow: AppStateFlow by inject()
+  private val appStateFlow: PlayerObservation by inject()
   private val controls: PlaybackControls by inject()
   private val connectionStateFlow: ConnectionStateFlow by inject()
 

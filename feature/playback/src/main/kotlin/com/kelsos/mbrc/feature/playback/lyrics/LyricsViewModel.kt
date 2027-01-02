@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.kelsos.mbrc.core.common.playback.PlaybackCommand
 import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.settings.ArtistDisplaySettings
-import com.kelsos.mbrc.core.common.state.AppStateFlow
+import com.kelsos.mbrc.core.common.state.LyricsObservation
 import com.kelsos.mbrc.core.common.state.PlayerState
 import com.kelsos.mbrc.core.common.state.PlayingPosition
 import com.kelsos.mbrc.core.common.state.TrackDetails
@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class LyricsViewModel(
-  appState: AppStateFlow,
+  appState: LyricsObservation,
   private val controls: PlaybackControls,
   artistDisplaySettings: ArtistDisplaySettings
 ) : ViewModel() {

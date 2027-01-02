@@ -2,6 +2,11 @@ package com.kelsos.mbrc.core.networking.client
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.client.UiMessage
+import com.kelsos.mbrc.core.common.client.UiMessageQueue
+import com.kelsos.mbrc.core.common.connection.ConnectionCycleInfo
+import com.kelsos.mbrc.core.common.connection.DiscoveryStop
+import com.kelsos.mbrc.core.common.connection.LocalNetworkAccess
 import com.kelsos.mbrc.core.common.data.ConnectionSettings
 import com.kelsos.mbrc.core.common.state.ConnectionStatePublisher
 import com.kelsos.mbrc.core.common.state.ConnectionStatus
@@ -10,13 +15,10 @@ import com.kelsos.mbrc.core.common.test.testDispatcher
 import com.kelsos.mbrc.core.common.test.testDispatcherModule
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
 import com.kelsos.mbrc.core.networking.ClientConnectionManagerImpl
-import com.kelsos.mbrc.core.networking.ConnectionCycleInfo
 import com.kelsos.mbrc.core.networking.ConnectionProvider
 import com.kelsos.mbrc.core.networking.Listener
-import com.kelsos.mbrc.core.networking.LocalNetworkAccess
 import com.kelsos.mbrc.core.networking.MessageHandler
 import com.kelsos.mbrc.core.networking.SocketActivityChecker
-import com.kelsos.mbrc.core.networking.discovery.DiscoveryStop
 import com.kelsos.mbrc.core.networking.protocol.Clock
 import com.kelsos.mbrc.core.networking.protocol.base.Protocol
 import com.squareup.moshi.Moshi

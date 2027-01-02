@@ -1,17 +1,9 @@
-package com.kelsos.mbrc.core.networking.client
+package com.kelsos.mbrc.core.common.client
 
 import kotlinx.coroutines.flow.MutableSharedFlow
 
 interface UiMessageQueue {
   val messages: MutableSharedFlow<UiMessage>
-}
-
-class UiMessageQueueImpl : UiMessageQueue {
-  override val messages = MutableSharedFlow<UiMessage>(extraBufferCapacity = EXTRA_BUFFER_CAPACITY)
-
-  companion object {
-    private const val EXTRA_BUFFER_CAPACITY = 20
-  }
 }
 
 sealed interface UiMessage {

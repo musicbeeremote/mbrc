@@ -9,13 +9,13 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import com.kelsos.mbrc.core.common.connection.DiscoveryStop
+import com.kelsos.mbrc.core.common.connection.RemoteServiceDiscovery
 import com.kelsos.mbrc.core.common.data.ConnectionSettings
 import com.kelsos.mbrc.core.common.test.testDispatcher
 import com.kelsos.mbrc.core.common.test.testDispatcherModule
 import com.kelsos.mbrc.core.data.Database
 import com.kelsos.mbrc.core.data.settings.ConnectionDao
-import com.kelsos.mbrc.core.networking.discovery.DiscoveryStop
-import com.kelsos.mbrc.core.networking.discovery.RemoteServiceDiscovery
 import com.kelsos.mbrc.feature.settings.domain.ConnectionRepository
 import com.kelsos.mbrc.feature.settings.domain.ConnectionRepositoryImpl
 import io.mockk.coEvery

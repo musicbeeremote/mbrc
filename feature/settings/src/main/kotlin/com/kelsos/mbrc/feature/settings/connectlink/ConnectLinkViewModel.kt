@@ -4,17 +4,17 @@ import androidx.compose.runtime.Stable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kelsos.mbrc.core.common.client.UiMessage
+import com.kelsos.mbrc.core.common.client.UiMessageQueue
+import com.kelsos.mbrc.core.common.connection.LocalNetworkAccess
+import com.kelsos.mbrc.core.common.connectlink.ConnectLink
+import com.kelsos.mbrc.core.common.connectlink.ConnectLinkError
+import com.kelsos.mbrc.core.common.connectlink.ConnectLinkParser
+import com.kelsos.mbrc.core.common.connectlink.ConnectLinkResult
+import com.kelsos.mbrc.core.common.connectlink.HostResolver
 import com.kelsos.mbrc.core.common.data.ConnectionSettings
 import com.kelsos.mbrc.core.common.state.ConnectionStateFlow
 import com.kelsos.mbrc.core.common.state.ConnectionStatus
-import com.kelsos.mbrc.core.networking.LocalNetworkAccess
-import com.kelsos.mbrc.core.networking.client.UiMessage
-import com.kelsos.mbrc.core.networking.client.UiMessageQueue
-import com.kelsos.mbrc.core.networking.connectlink.ConnectLink
-import com.kelsos.mbrc.core.networking.connectlink.ConnectLinkError
-import com.kelsos.mbrc.core.networking.connectlink.ConnectLinkParser
-import com.kelsos.mbrc.core.networking.connectlink.ConnectLinkResult
-import com.kelsos.mbrc.core.networking.connectlink.ReachableHostFinder
 import com.kelsos.mbrc.feature.settings.domain.ConnectionRepository
 import com.kelsos.mbrc.feature.settings.domain.DefaultConnectionSwitcher
 import kotlin.coroutines.cancellation.CancellationException
@@ -79,7 +79,7 @@ class ConnectLinkViewModel(
   private val savedState: SavedStateHandle,
   private val repository: ConnectionRepository,
   private val connectionState: ConnectionStateFlow,
-  private val hostFinder: ReachableHostFinder,
+  private val hostFinder: HostResolver,
   private val defaultConnectionSwitcher: DefaultConnectionSwitcher,
   private val localNetworkAccess: LocalNetworkAccess,
   private val uiMessageQueue: UiMessageQueue
@@ -108,7 +108,7 @@ class ConnectLinkViewModel(
     _state.value = ConnectLinkState.Connecting
     working = viewModelScope.launch {
       val link = confirm.link
-      val address = hostFinder.firstReachable(link.hosts, link.port)
+      val address = hostFinder.firstReachable(link)
       if (address == null) {
         _state.value = confirm.copy(problem = ConnectProblem.Unreachable)
         return@launch

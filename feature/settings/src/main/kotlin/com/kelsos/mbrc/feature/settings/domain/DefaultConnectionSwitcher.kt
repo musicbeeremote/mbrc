@@ -1,9 +1,9 @@
 package com.kelsos.mbrc.feature.settings.domain
 
+import com.kelsos.mbrc.core.common.connection.ClientConnectionUseCase
+import com.kelsos.mbrc.core.common.connection.UserConnectPreparer
 import com.kelsos.mbrc.core.common.data.ConnectionSettings
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
-import com.kelsos.mbrc.core.networking.ClientConnectionUseCase
-import com.kelsos.mbrc.core.networking.UserConnectPreparer
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 

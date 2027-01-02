@@ -2,12 +2,12 @@ package com.kelsos.mbrc.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kelsos.mbrc.core.common.connection.ClientConnectionUseCase
+import com.kelsos.mbrc.core.common.connection.LocalNetworkAccess
 import com.kelsos.mbrc.core.common.state.ConnectionStateFlow
 import com.kelsos.mbrc.core.common.state.ConnectionStatePublisher
 import com.kelsos.mbrc.core.common.state.ConnectionStatus
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
-import com.kelsos.mbrc.core.networking.ClientConnectionUseCase
-import com.kelsos.mbrc.core.networking.LocalNetworkAccess
 import com.kelsos.mbrc.feature.settings.domain.ConnectionRepository
 import com.kelsos.mbrc.service.ServiceChecker
 import com.kelsos.mbrc.service.ServiceLifecycleManager

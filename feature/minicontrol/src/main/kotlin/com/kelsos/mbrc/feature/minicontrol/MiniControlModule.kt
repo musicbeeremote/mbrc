@@ -10,8 +10,8 @@ import org.koin.dsl.module
  * - MiniControlViewModel for the mini player control UI
  *
  * Required dependencies from other modules:
- * - AppStateFlow from app module
- * - PlaybackControls from core/networking module
+ * - PlayerObservation from the active client
+ * - PlaybackControls from the active client
  */
 val miniControlModule = module {
   viewModelOf(::MiniControlViewModel)

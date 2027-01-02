@@ -1,6 +1,7 @@
 package com.kelsos.mbrc.core.networking.discovery
 
-import com.kelsos.mbrc.core.networking.connectlink.ConnectLinkParser
+import com.kelsos.mbrc.core.common.connection.DiscoveryStop
+import com.kelsos.mbrc.core.common.connectlink.ConnectLinkParser
 import com.kelsos.mbrc.core.networking.connectlink.PluginProbe
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.launch
@@ -48,6 +49,6 @@ internal suspend fun verifyAnnouncements(
   val settings = candidates.mapNotNull { reply ->
     val endpoint = listOf(reply.advertised(), reply.source()).firstOrNull { it in reachable }
     endpoint?.let { reply.message.copy(address = it.address).toConnection() }
-  }.distinctBy { it.address to it.port }
+  }
   return if (settings.isEmpty()) DiscoveryStop.Unreachable else DiscoveryStop.Complete(settings)
 }

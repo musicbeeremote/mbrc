@@ -3,12 +3,12 @@ package com.kelsos.mbrc.ui
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.connection.ClientConnectionUseCase
+import com.kelsos.mbrc.core.common.connection.LocalNetworkAccess
 import com.kelsos.mbrc.core.common.data.ConnectionSettings
 import com.kelsos.mbrc.core.common.state.ConnectionStateFlow
 import com.kelsos.mbrc.core.common.state.ConnectionStatePublisher
 import com.kelsos.mbrc.core.common.state.ConnectionStatus
-import com.kelsos.mbrc.core.networking.ClientConnectionUseCase
-import com.kelsos.mbrc.core.networking.LocalNetworkAccess
 import com.kelsos.mbrc.feature.settings.domain.ConnectionRepository
 import com.kelsos.mbrc.service.ServiceChecker
 import com.kelsos.mbrc.service.ServiceLifecycleManager

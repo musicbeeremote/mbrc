@@ -5,8 +5,8 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.settings.ArtistDisplaySettings
-import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
+import com.kelsos.mbrc.core.common.state.LyricsObservation
 import com.kelsos.mbrc.core.common.state.PlayerState
 import com.kelsos.mbrc.core.common.state.PlayerStatusModel
 import com.kelsos.mbrc.core.common.state.PlayingPosition
@@ -45,7 +45,7 @@ class LyricsViewModelTest : KoinTest {
 
   private val testModule =
     module {
-      single<AppStateFlow> {
+      single<LyricsObservation> {
         mockk(relaxed = true) {
           every { lyrics } returns lyricsFlow
           every { playingTrack } returns playingTrackFlow

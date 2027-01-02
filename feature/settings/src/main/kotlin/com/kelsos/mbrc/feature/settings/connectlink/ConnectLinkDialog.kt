@@ -15,8 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.kelsos.mbrc.core.networking.connectlink.ConnectLink
-import com.kelsos.mbrc.core.networking.connectlink.ConnectLinkError
+import com.kelsos.mbrc.core.common.connectlink.ConnectLink
+import com.kelsos.mbrc.core.common.connectlink.ConnectLinkError
 import com.kelsos.mbrc.feature.settings.R
 
 /**

@@ -2,9 +2,9 @@ package com.kelsos.mbrc.feature.settings.domain
 
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.client.UiMessage
+import com.kelsos.mbrc.core.common.client.UiMessageQueue
 import com.kelsos.mbrc.core.common.test.testDispatcher
-import com.kelsos.mbrc.core.networking.client.UiMessage
-import com.kelsos.mbrc.core.networking.client.UiMessageQueue
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every

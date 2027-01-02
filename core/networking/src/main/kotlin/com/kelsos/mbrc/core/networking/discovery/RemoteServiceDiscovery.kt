@@ -3,7 +3,9 @@ package com.kelsos.mbrc.core.networking.discovery
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
-import com.kelsos.mbrc.core.networking.LocalNetworkAccess
+import com.kelsos.mbrc.core.common.connection.DiscoveryStop
+import com.kelsos.mbrc.core.common.connection.LocalNetworkAccess
+import com.kelsos.mbrc.core.common.connection.RemoteServiceDiscovery
 import com.kelsos.mbrc.core.networking.connectlink.PluginProbe
 import com.kelsos.mbrc.core.networking.protocol.Clock
 import com.kelsos.mbrc.core.networking.protocol.base.Protocol
@@ -22,10 +24,6 @@ import kotlinx.coroutines.yield
 import okio.buffer
 import okio.source
 import timber.log.Timber
-
-fun interface RemoteServiceDiscovery {
-  suspend fun discover(): DiscoveryStop
-}
 
 /**
  * Binds a multicast socket to [port] and nothing else: the read timeout and the group to join are

@@ -5,9 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
-import com.kelsos.mbrc.core.common.state.AppState
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
 import com.kelsos.mbrc.core.common.state.ConnectionStateFlow
+import com.kelsos.mbrc.core.common.state.PlayerObservation
 import com.kelsos.mbrc.core.common.state.TrackInfo
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
 import com.kelsos.mbrc.core.data.radio.RadioRepository
@@ -109,7 +109,7 @@ class RadioViewModel(
   queueUseCase: PathQueueUseCase,
   connectionStateFlow: ConnectionStateFlow,
   dispatchers: AppCoroutineDispatchers,
-  appState: AppState
+  appState: PlayerObservation
 ) : ViewModel() {
   private val events: MutableSharedFlow<RadioUiMessages> = MutableSharedFlow()
 

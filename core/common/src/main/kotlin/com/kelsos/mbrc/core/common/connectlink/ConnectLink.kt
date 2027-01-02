@@ -1,4 +1,4 @@
-package com.kelsos.mbrc.core.networking.connectlink
+package com.kelsos.mbrc.core.common.connectlink
 
 /**
  * The connection details a plugin's QR code carries, parsed from a link such as

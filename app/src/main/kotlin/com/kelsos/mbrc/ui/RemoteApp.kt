@@ -41,9 +41,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.rememberNavController
+import com.kelsos.mbrc.core.common.client.DroppedCommandNotice
+import com.kelsos.mbrc.core.common.client.UiMessageQueue
 import com.kelsos.mbrc.core.common.state.ConnectionStatus
-import com.kelsos.mbrc.core.networking.client.DroppedCommandNotice
-import com.kelsos.mbrc.core.networking.client.UiMessageQueue
 import com.kelsos.mbrc.core.ui.layout.LocalWindowWidthClass
 import com.kelsos.mbrc.core.ui.layout.currentWindowWidthClass
 import com.kelsos.mbrc.core.ui.theme.RemoteTheme

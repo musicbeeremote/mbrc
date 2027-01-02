@@ -3,6 +3,7 @@ package com.kelsos.mbrc
 import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.kelsos.mbrc.core.common.connection.ClientConnectionManager
 import com.kelsos.mbrc.core.common.playback.PlaybackCommand
 import com.kelsos.mbrc.core.common.playback.PlaybackControls
 import com.kelsos.mbrc.core.common.playback.VolumeModifyUseCase
@@ -11,10 +12,10 @@ import com.kelsos.mbrc.core.common.state.AppStatePublisher
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
 import com.kelsos.mbrc.core.common.state.ClientObservation
 import com.kelsos.mbrc.core.common.state.ConnectionStatePublisher
+import com.kelsos.mbrc.core.common.state.LyricsObservation
 import com.kelsos.mbrc.core.common.state.PlayerObservation
 import com.kelsos.mbrc.core.common.state.PlayerState
 import com.kelsos.mbrc.core.common.state.PlayerStatusModel
-import com.kelsos.mbrc.core.networking.ClientConnectionManager
 import com.kelsos.mbrc.core.networking.client.MessageQueue
 import com.kelsos.mbrc.core.networking.client.SocketMessage
 import com.kelsos.mbrc.core.networking.protocol.usecases.UserActionUseCase
@@ -52,6 +53,9 @@ class PlayerObservationTest {
       val client = koin.get<ClientObservation>()
       val state = koin.get<AppStatePublisher>()
       assertThat(player).isSameInstanceAs(client)
+      val lyrics = koin.get<LyricsObservation>()
+      assertThat(lyrics).isSameInstanceAs(client)
+      assertThat(lyrics.lyrics).isSameInstanceAs(state.lyrics)
       assertThat(koin.get<PlaybackControls>()).isSameInstanceAs(client)
       val status = koin.get<ConnectionStatePublisher>()
       assertThat(client.connection).isSameInstanceAs(status.connection)

@@ -10,6 +10,10 @@ interface PlayerObservation {
   val playingPosition: StateFlow<PlayingPosition>
 }
 
+interface LyricsObservation : PlayerObservation {
+  val lyrics: StateFlow<List<String>>
+}
+
 interface ClientObservation :
   PlayerObservation,
   ConnectionStateFlow

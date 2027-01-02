@@ -1,9 +1,6 @@
-package com.kelsos.mbrc.core.networking.client
+package com.kelsos.mbrc.core.common.client
 
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 
 /**
  * Carries the number of commands that were given up on and never reached the player, so the user
@@ -20,21 +17,4 @@ interface DroppedCommandNotice {
   fun record(count: Int)
 
   fun acknowledge()
-}
-
-class DroppedCommandNoticeImpl : DroppedCommandNotice {
-  private val state = MutableStateFlow(0)
-
-  override val pending: StateFlow<Int> = state.asStateFlow()
-
-  override fun record(count: Int) {
-    if (count <= 0) {
-      return
-    }
-    state.update { it + count }
-  }
-
-  override fun acknowledge() {
-    state.value = 0
-  }
 }

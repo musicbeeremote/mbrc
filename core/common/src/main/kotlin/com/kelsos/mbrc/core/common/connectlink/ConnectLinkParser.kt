@@ -1,7 +1,7 @@
-package com.kelsos.mbrc.core.networking.connectlink
+package com.kelsos.mbrc.core.common.connectlink
 
-import com.kelsos.mbrc.core.networking.connectlink.ConnectLinkResult.Invalid
-import com.kelsos.mbrc.core.networking.connectlink.ConnectLinkResult.Valid
+import com.kelsos.mbrc.core.common.connectlink.ConnectLinkResult.Invalid
+import com.kelsos.mbrc.core.common.connectlink.ConnectLinkResult.Valid
 import java.net.URI
 import java.net.URLDecoder
 
@@ -135,8 +135,7 @@ object ConnectLinkParser {
   }.getOrNull()
 
   /** Strict dotted-quad parsing, so nothing in the link can trigger a DNS lookup. */
-  internal fun isLocalAddress(address: String): Boolean =
-    parseIpv4(address)?.let(::isPrivate) == true
+  fun isLocalAddress(address: String): Boolean = parseIpv4(address)?.let(::isPrivate) == true
 
   private fun parseIpv4(address: String): List<Int>? {
     val octets = address.split('.')

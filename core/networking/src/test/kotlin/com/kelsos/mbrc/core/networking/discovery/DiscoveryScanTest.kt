@@ -6,8 +6,9 @@ import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import com.kelsos.mbrc.core.common.connection.DiscoveryStop
+import com.kelsos.mbrc.core.common.connection.LocalNetworkAccess
 import com.kelsos.mbrc.core.common.test.coroutineTestTimeout
-import com.kelsos.mbrc.core.networking.LocalNetworkAccess
 import com.kelsos.mbrc.core.networking.connectlink.PluginProbe
 import com.kelsos.mbrc.core.networking.protocol.Clock
 import com.squareup.moshi.Moshi

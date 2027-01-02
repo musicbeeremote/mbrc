@@ -1,13 +1,13 @@
 package com.kelsos.mbrc.feature.settings.domain
 
 import androidx.paging.PagingData
+import com.kelsos.mbrc.core.common.connection.DiscoveryStop
+import com.kelsos.mbrc.core.common.connection.RemoteServiceDiscovery
 import com.kelsos.mbrc.core.common.data.ConnectionSettings
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
 import com.kelsos.mbrc.core.data.paged
 import com.kelsos.mbrc.core.data.settings.ConnectionDao
 import com.kelsos.mbrc.core.data.settings.ConnectionSettingsEntity
-import com.kelsos.mbrc.core.networking.discovery.DiscoveryStop
-import com.kelsos.mbrc.core.networking.discovery.RemoteServiceDiscovery
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext

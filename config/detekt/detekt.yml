@@ -87,13 +87,15 @@ style:
   ForbiddenImport:
     active: true
     includes:
-      - '**/src/main/**/feature/library/**'
-      - '**/src/main/**/feature/content/**'
-      - '**/src/main/**/feature/playback/**'
-      - '**/src/main/**/feature/misc/**'
+      - '**/src/main/**/feature/**'
+      - '**/src/main/**/mbrc/ui/**'
+      - '**/src/main/**/mbrc/service/**'
+      - '**/src/main/**/adapters/WidgetStateObserver.kt'
     forbiddenImports:
       - value: 'com[.]kelsos[.]mbrc[.]core[.]networking[.].*'
-        reason: Use the common client contracts in production features.
+        reason: Use the common client contracts outside transport wiring.
+      - value: 'com[.]kelsos[.]mbrc[.]core[.]common[.]state[.]AppState(Flow|Publisher)?'
+        reason: Observe playback through PlayerObservation or LyricsObservation.
   ForbiddenComment:
     active: true
     comments:

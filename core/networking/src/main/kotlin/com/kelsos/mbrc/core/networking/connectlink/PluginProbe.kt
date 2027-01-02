@@ -1,5 +1,7 @@
 package com.kelsos.mbrc.core.networking.connectlink
 
+import com.kelsos.mbrc.core.common.connectlink.ConnectLink
+import com.kelsos.mbrc.core.common.connectlink.HostResolver
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
 import com.kelsos.mbrc.core.networking.ActiveConnection
 import com.kelsos.mbrc.core.networking.client.SocketMessage
@@ -97,9 +99,9 @@ class SocketPluginProbe(
  * is to be the LAN one, so that order decides rather than whichever adapter replies first. The
  * other probes are cancelled as soon as the winner is known.
  */
-class ReachableHostFinder(private val probe: PluginProbe) {
-  suspend fun firstReachable(hosts: List<String>, port: Int): String? = coroutineScope {
-    val attempts = hosts.map { host -> host to async { probe.answers(host, port) } }
+class ReachableHostFinder(private val probe: PluginProbe) : HostResolver {
+  override suspend fun firstReachable(link: ConnectLink): String? = coroutineScope {
+    val attempts = link.hosts.map { host -> host to async { probe.answers(host, link.port) } }
     val winner = attempts.firstOrNull { (_, answered) -> answered.await() }?.first
     attempts.forEach { (_, attempt) -> attempt.cancel() }
     winner

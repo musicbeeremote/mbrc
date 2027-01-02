@@ -1,14 +1,17 @@
 package com.kelsos.mbrc.core.networking
 
+import com.kelsos.mbrc.core.common.client.UiMessage
+import com.kelsos.mbrc.core.common.client.UiMessageQueue
+import com.kelsos.mbrc.core.common.connection.ClientConnectionManager
+import com.kelsos.mbrc.core.common.connection.ConnectionCycleInfo
+import com.kelsos.mbrc.core.common.connection.DiscoveryStop
+import com.kelsos.mbrc.core.common.connection.LocalNetworkAccess
 import com.kelsos.mbrc.core.common.state.ConnectionStatePublisher
 import com.kelsos.mbrc.core.common.state.ConnectionStatus
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
 import com.kelsos.mbrc.core.common.utilities.coroutines.ScopeBase
 import com.kelsos.mbrc.core.networking.client.PendingCommandBuffer
 import com.kelsos.mbrc.core.networking.client.SocketMessage
-import com.kelsos.mbrc.core.networking.client.UiMessage
-import com.kelsos.mbrc.core.networking.client.UiMessageQueue
-import com.kelsos.mbrc.core.networking.discovery.DiscoveryStop
 import com.squareup.moshi.Moshi
 import java.io.IOException
 import java.net.Socket
@@ -33,24 +36,6 @@ import okio.buffer
 import okio.sink
 import okio.source
 import timber.log.Timber
-
-interface ClientConnectionManager {
-  /**
-   * Makes one connection attempt without waiting for it. Used by callers that have no coroutine to
-   * suspend in, such as the service starting up.
-   */
-  fun start(cycleInfo: ConnectionCycleInfo? = null)
-
-  /**
-   * Makes one connection attempt and reports whether it reached [ConnectionStatus.Connected].
-   *
-   * Exactly one attempt: retrying is the retry driver's job, and having both layers retry meant
-   * each restart cancelled the attempt already in flight.
-   */
-  suspend fun connect(cycleInfo: ConnectionCycleInfo? = null): Boolean
-
-  fun stop()
-}
 
 /**
  * Raised when a message could not be written because the socket is no longer usable. Distinct from

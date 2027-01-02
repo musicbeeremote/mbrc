@@ -28,7 +28,7 @@ import org.koin.dsl.module
  * - NowPlayingDao from core/data module
  * - PlaybackCatalog from core/common module
  * - AppCoroutineDispatchers from app module
- * - AppStateFlow from app module
+ * - PlayerObservation from the active client
  */
 val playbackModule = module {
   // Repository

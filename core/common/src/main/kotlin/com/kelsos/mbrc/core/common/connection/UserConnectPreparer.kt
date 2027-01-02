@@ -1,4 +1,4 @@
-package com.kelsos.mbrc.core.networking
+package com.kelsos.mbrc.core.common.connection
 
 /**
  * Readies the app for a connection the user asked for, before [ClientConnectionUseCase.connect].

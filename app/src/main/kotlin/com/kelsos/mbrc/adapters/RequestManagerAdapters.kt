@@ -1,12 +1,12 @@
 package com.kelsos.mbrc.adapters
 
+import com.kelsos.mbrc.core.common.connection.DiscoveryStop
 import com.kelsos.mbrc.core.common.data.ConnectionSettings
 import com.kelsos.mbrc.core.networking.ClientIdProvider
 import com.kelsos.mbrc.core.networking.ConnectionProvider
 import com.kelsos.mbrc.core.networking.DefaultConnectionProvider
 import com.kelsos.mbrc.core.networking.LibrarySyncTrigger
 import com.kelsos.mbrc.core.networking.ProtocolActionFactory
-import com.kelsos.mbrc.core.networking.discovery.DiscoveryStop
 import com.kelsos.mbrc.core.networking.protocol.base.Protocol
 import com.kelsos.mbrc.core.networking.protocol.base.ProtocolAction
 import com.kelsos.mbrc.core.networking.protocol.usecases.CommandFactory

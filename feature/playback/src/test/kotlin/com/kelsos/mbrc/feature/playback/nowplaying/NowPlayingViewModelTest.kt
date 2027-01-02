@@ -5,11 +5,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.kelsos.mbrc.core.common.catalog.QueueControls
-import com.kelsos.mbrc.core.common.state.AppStateFlow
 import com.kelsos.mbrc.core.common.state.BasicTrackInfo
 import com.kelsos.mbrc.core.common.state.ConnectionState
 import com.kelsos.mbrc.core.common.state.ConnectionStateFlow
 import com.kelsos.mbrc.core.common.state.ConnectionStatus
+import com.kelsos.mbrc.core.common.state.PlayerObservation
 import com.kelsos.mbrc.core.common.state.TrackInfo
 import com.kelsos.mbrc.core.common.test.testDispatcher
 import com.kelsos.mbrc.core.common.test.testDispatcherModule
@@ -51,7 +51,7 @@ class NowPlayingViewModelTest : KoinTest {
       single<QueueControls> { LegacyQueueControls(get(), get()) }
       single<UserActionUseCase> { mockk(relaxed = true) }
       single<ConnectionStateFlow> { mockk(relaxed = true) }
-      single<AppStateFlow> { mockk(relaxed = true) }
+      single<PlayerObservation> { mockk(relaxed = true) }
       single { SelfMutationTracker({ 0L }, SelfMutationConfig(), get()) }
       singleOf(::NowPlayingViewModel)
     }
@@ -61,7 +61,7 @@ class NowPlayingViewModelTest : KoinTest {
   private val moveManager: MoveManager by inject()
   private val userActionUseCase: UserActionUseCase by inject()
   private val connectionStateFlow: ConnectionStateFlow by inject()
-  private val appStateFlow: AppStateFlow by inject()
+  private val appStateFlow: PlayerObservation by inject()
 
   @Before
   fun setUp() {
@@ -627,7 +627,7 @@ class NowPlayingViewModelTest : KoinTest {
         single<ConnectionStateFlow> {
           ConnectionState().apply { updateConnection(ConnectionStatus.Connected) }
         }
-        single<AppStateFlow> { mockk(relaxed = true) }
+        single<PlayerObservation> { mockk(relaxed = true) }
         single { SelfMutationTracker({ 0L }, SelfMutationConfig(), get()) }
         singleOf(::NowPlayingViewModel)
       }
@@ -637,7 +637,7 @@ class NowPlayingViewModelTest : KoinTest {
 
       val realRepository: NowPlayingRepository by inject()
       val realUserAction: UserActionUseCase by inject()
-      val realAppState: AppStateFlow by inject()
+      val realAppState: PlayerObservation by inject()
       val realViewModel: NowPlayingViewModel by inject()
 
       every { realRepository.getAll() } returns flowOf(PagingData.empty())

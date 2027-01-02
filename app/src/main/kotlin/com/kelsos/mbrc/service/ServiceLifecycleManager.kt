@@ -2,17 +2,14 @@ package com.kelsos.mbrc.service
 
 import android.app.Application
 import android.content.Intent
+import com.kelsos.mbrc.core.common.client.UiMessage
+import com.kelsos.mbrc.core.common.client.UiMessageQueue
+import com.kelsos.mbrc.core.common.connection.ClientConnectionUseCase
+import com.kelsos.mbrc.core.common.connection.ConnectionCycleInfo
+import com.kelsos.mbrc.core.common.connection.LocalNetworkAccess
 import com.kelsos.mbrc.core.common.state.ConnectionStatePublisher
 import com.kelsos.mbrc.core.common.state.ConnectionStatus
 import com.kelsos.mbrc.core.common.utilities.coroutines.AppCoroutineDispatchers
-import com.kelsos.mbrc.core.networking.ClientConnectionUseCase
-import com.kelsos.mbrc.core.networking.Connection
-import com.kelsos.mbrc.core.networking.ConnectionConfig
-import com.kelsos.mbrc.core.networking.ConnectionCycleInfo
-import com.kelsos.mbrc.core.networking.LocalNetworkAccess
-import com.kelsos.mbrc.core.networking.client.UiMessage
-import com.kelsos.mbrc.core.networking.client.UiMessageQueue
-import com.kelsos.mbrc.core.networking.discovery.DiscoveryTiming
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +17,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
 /**
@@ -169,39 +167,43 @@ class ServiceLifecycleManagerImpl(
   private fun startReconnectionLoop() {
     reconnectionJob?.cancel()
     reconnectionJob = scope.launch {
-      while (isReconnecting.get() && reconnectionCycle.get() < MAX_RECONNECTION_CYCLES) {
-        val cycle = reconnectionCycle.incrementAndGet()
-        val backoff = backoffFor(cycle)
-        Timber.d("Reconnection cycle $cycle/$MAX_RECONNECTION_CYCLES, waiting ${backoff}ms")
-
-        connectionState.updateConnection(
-          ConnectionStatus.Connecting(cycle = cycle, maxCycles = MAX_RECONNECTION_CYCLES)
-        )
-
-        delay(backoff)
-
-        if (!isReconnecting.get()) {
-          Timber.d("Reconnection cancelled during delay")
-          return@launch
-        }
-
-        Timber.d("Triggering reconnection attempt (cycle $cycle)")
-        val connected = connectionUseCase.connect(
-          cycleInfo = ConnectionCycleInfo(cycle = cycle, maxCycles = MAX_RECONNECTION_CYCLES)
-        )
-
-        if (connected) {
-          Timber.d("Reconnected on cycle $cycle")
-          return@launch
-        }
-      }
-
-      if (isReconnecting.get()) {
-        Timber.d("All $MAX_RECONNECTION_CYCLES reconnection cycles exhausted, stopping service")
+      val connected = withTimeoutOrNull(RECONNECTION_BUDGET_MS) { retryConnection() }
+      if (connected != true && isReconnecting.get()) {
+        Timber.d("Reconnection attempts or time budget exhausted, stopping service")
         uiMessageQueue.messages.emit(UiMessage.ConnectionError.AllRetriesExhausted)
         stopService()
       }
     }
+  }
+
+  private suspend fun retryConnection(): Boolean {
+    while (isReconnecting.get() && reconnectionCycle.get() < MAX_RECONNECTION_CYCLES) {
+      val cycle = reconnectionCycle.incrementAndGet()
+      val backoff = backoffFor(cycle)
+      Timber.d("Reconnection cycle $cycle/$MAX_RECONNECTION_CYCLES, waiting ${backoff}ms")
+
+      connectionState.updateConnection(
+        ConnectionStatus.Connecting(cycle = cycle, maxCycles = MAX_RECONNECTION_CYCLES)
+      )
+
+      delay(backoff)
+
+      if (!isReconnecting.get()) {
+        Timber.d("Reconnection cancelled during delay")
+        return false
+      }
+
+      Timber.d("Triggering reconnection attempt (cycle $cycle)")
+      val connected = connectionUseCase.connect(
+        cycleInfo = ConnectionCycleInfo(cycle = cycle, maxCycles = MAX_RECONNECTION_CYCLES)
+      )
+
+      if (connected) {
+        Timber.d("Reconnected on cycle $cycle")
+        return true
+      }
+    }
+    return false
   }
 
   /**
@@ -228,20 +230,9 @@ class ServiceLifecycleManagerImpl(
   }
 
   companion object {
-    /**
-     * Number of attempts before the service gives up and stops.
-     *
-     * Each cycle is one attempt now, not a nested retry sequence, so the loop is what bounds the
-     * whole effort. Derived from [RECONNECTION_BUDGET_MS] rather than chosen on its own.
-     */
     const val MAX_RECONNECTION_CYCLES = 5
 
-    /**
-     * Ceiling on how long reconnection may run before the service gives up and stops. Holding a
-     * foreground service open past this keeps a process alive the OS would otherwise reclaim.
-     *
-     * A test pins the worst case of the constants below to this budget.
-     */
+    /** Includes backoff, discovery, endpoint verification, socket setup and handshake. */
     const val RECONNECTION_BUDGET_MS = 180_000L
 
     /** Growth step of the wait before each attempt: 5s, 10s, 15s, and so on. */
@@ -249,17 +240,5 @@ class ServiceLifecycleManagerImpl(
 
     /** Ceiling on a single backoff, so late attempts stay within a useful distance of each other. */
     const val MAX_BACKOFF_MS = 30_000L
-
-    /**
-     * Worst case duration of one attempt: a discovery scan that finds nothing, a connect that runs
-     * to its timeout, then a handshake that never answers.
-     *
-     * Discovery only runs when no default connection is set, but the budget has to hold in that
-     * case too.
-     */
-    val ATTEMPT_WORST_CASE_MS =
-      DiscoveryTiming.SHIPPED.collectionWindowMs +
-        Connection.CONNECT_TIMEOUT.toLong() +
-        ConnectionConfig().handshakeTimeoutMs
   }
 }

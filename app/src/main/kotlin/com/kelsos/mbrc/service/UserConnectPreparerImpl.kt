@@ -1,6 +1,6 @@
 package com.kelsos.mbrc.service
 
-import com.kelsos.mbrc.core.networking.UserConnectPreparer
+import com.kelsos.mbrc.core.common.connection.UserConnectPreparer
 
 class UserConnectPreparerImpl(
   private val serviceLifecycleManager: ServiceLifecycleManager,

@@ -1,9 +1,9 @@
-package com.kelsos.mbrc.core.networking.connectlink
+package com.kelsos.mbrc.core.common.connectlink
 
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import com.kelsos.mbrc.core.networking.connectlink.ConnectLinkResult.Invalid
-import com.kelsos.mbrc.core.networking.connectlink.ConnectLinkResult.Valid
+import com.kelsos.mbrc.core.common.connectlink.ConnectLinkResult.Invalid
+import com.kelsos.mbrc.core.common.connectlink.ConnectLinkResult.Valid
 import org.junit.Test
 
 class ConnectLinkParserTest {

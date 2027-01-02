@@ -7,7 +7,7 @@ import android.os.IBinder
 import android.os.Looper
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import com.kelsos.mbrc.core.networking.ClientConnectionManager
+import com.kelsos.mbrc.core.common.connection.ClientConnectionManager
 import com.kelsos.mbrc.service.mediasession.AppNotificationManager
 import com.kelsos.mbrc.state.AppStateManager
 import org.koin.android.ext.android.inject
