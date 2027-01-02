@@ -30,7 +30,15 @@ class DeviceTest(unittest.TestCase):
             )
 
     def test_dry_run_never_needs_adb(self):
-        for action in ("queue", "scroll", "memory", "status", "install"):
+        for action in (
+            "queue",
+            "queue-current",
+            "queue-watch",
+            "scroll",
+            "memory",
+            "status",
+            "install",
+        ):
             report = subprocess.check_output(
                 [CLI, action, "--transport", "1", "--dry-run"]
             )
@@ -115,6 +123,69 @@ class DeviceTest(unittest.TestCase):
             queue[1] = ("two", "a", "other")
             with self.assertRaisesRegex(Failure, "queue-mismatch"):
                 tool["check_queue"](Mock())
+
+    def test_current_queue_never_navigates(self):
+        nodes = list(
+            ET.fromstring(
+                '<root><node text="Queue"/><node content-desc="Open navigation drawer"/>'
+                '<node><node clickable="true"><node text="song"/></node></node></root>'
+            )
+        )
+        adb = Mock()
+        with patch.dict(
+            env,
+            focus=Mock(),
+            screen=lambda _: nodes,
+            queue_snapshot=lambda: [("song", "", "p")],
+        ):
+            self.assertEqual(
+                tool["check_queue"](adb, current=True), {"matched_rows": 1}
+            )
+            nodes.pop(0)
+            with self.assertRaisesRegex(Failure, "wrong-destination"):
+                tool["check_queue"](adb, current=True)
+        adb.assert_not_called()
+
+    def test_log_records_ignore_headers_padding_and_continuations(self):
+        self.assertEqual(
+            tool["log_records"]("---- main\n  1.25 row  \n  continuation\n"),
+            ["1.25 row"],
+        )
+
+    def test_refresh_order_and_size(self):
+        handshake = "(MessageHandlerImpl.kt:12)#start {io}: Starting handshake"
+        update = "(NowPlayingDao.kt:17)#save {io}: updating 1 and inserting 1 items"
+        seen = tool["refresh_seen"]
+        self.assertTrue(seen([handshake, update], 2))
+        self.assertFalse(seen(["Starting handshake", update], 2))
+        self.assertFalse(seen([handshake, "updating 1 and inserting 1 items"], 2))
+        for size in (1, 3):
+            self.assertFalse(seen([handshake, update], size))
+        self.assertFalse(seen([update, handshake], 2))
+        self.assertFalse(seen([handshake, "Connection closed by remote", update], 2))
+        with self.assertRaisesRegex(Failure, "app-crash"):
+            seen([handshake, update, "FATAL EXCEPTION"], 2)
+
+    def test_watch_requires_new_events_and_same_process(self):
+        old = "1.1 (MessageHandlerImpl.kt:12)#start {io}: Starting handshake\n2.2 (NowPlayingDao.kt:17)#save {io}: updating 1 and inserting 0 items"
+        new = old + "\n" + old.replace("1.1 ", "3.1 ").replace("2.2 ", "4.2 ")
+        check = Mock(return_value={"matched_rows": 1})
+        baseline = [("one", "a", "p")]
+        with patch.dict(
+            env,
+            focus=Mock(),
+            check_queue=check,
+            queue_snapshot=lambda: baseline,
+            time=Mock(monotonic=Mock(return_value=0)),
+        ):
+            adb = Mock(side_effect=["42", "42", old, "42", old, "42", new, "42"])
+            self.assertTrue(tool["watch_queue"](adb)["refresh_observed"])
+            check.assert_called_with(adb, current=True, baseline=baseline)
+            self.assertEqual(adb.call_count, 8)
+            with self.assertRaisesRegex(Failure, "app-process-changed"):
+                tool["watch_queue"](Mock(side_effect=["42", "42", old, "43"]))
+            with self.assertRaisesRegex(Failure, "log-window-changed"):
+                tool["watch_queue"](Mock(side_effect=["42", "42", old, "42", "9 new"]))
 
     def test_reject_queue_changes(self):
         with (
