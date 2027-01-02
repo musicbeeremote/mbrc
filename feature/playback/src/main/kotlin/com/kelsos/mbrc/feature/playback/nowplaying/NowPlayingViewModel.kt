@@ -179,6 +179,7 @@ class NowPlayingViewModel(
   appState: PlayerObservation
 ) : BaseViewModel<NowPlayingUiMessages>() {
   val tracks: Flow<PagingData<NowPlaying>> = repository.getAll().cachedIn(viewModelScope)
+  val playerState = appState.playerStatus.map { it.state }.distinctUntilChanged()
   val playingTrack = appState.playingTrack
   val connectionState = connectionStateFlow.connection
   val syncProgress: StateFlow<SyncProgress?> = repository.syncProgress()

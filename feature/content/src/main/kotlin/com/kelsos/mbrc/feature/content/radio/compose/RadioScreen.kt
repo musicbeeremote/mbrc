@@ -26,9 +26,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.kelsos.mbrc.core.common.state.ConnectionStatus
+import com.kelsos.mbrc.core.common.state.PlayerState
 import com.kelsos.mbrc.core.data.radio.RadioStation
 import com.kelsos.mbrc.core.ui.R as CoreUiR
 import com.kelsos.mbrc.core.ui.compose.AudioBarsIndicator
+import com.kelsos.mbrc.core.ui.compose.AudioBarsState
 import com.kelsos.mbrc.core.ui.compose.ScreenScaffold
 import com.kelsos.mbrc.core.ui.compose.SingleLineRow
 import com.kelsos.mbrc.core.ui.compose.SwipeRefreshScreen
@@ -46,7 +49,9 @@ fun RadioScreen(
   modifier: Modifier = Modifier,
   viewModel: RadioViewModel = koinViewModel()
 ) {
+  val connection by viewModel.connectionState.collectAsStateWithLifecycle()
   val stations = viewModel.state.radios.collectAsLazyPagingItems()
+  val playerState by viewModel.playerState.collectAsStateWithLifecycle(PlayerState.Undefined)
   val playingTrack by viewModel.playingTrack.collectAsStateWithLifecycle()
   var isRefreshing by remember { mutableStateOf(false) }
 
@@ -118,7 +123,12 @@ fun RadioScreen(
       ) { station ->
         RadioStationItem(
           station = station,
-          isPlaying = station.url == playingTrack.path,
+          bars = AudioBarsState.forTrack(
+            station.url,
+            playingTrack.path,
+            connection == ConnectionStatus.Connected,
+            playerState
+          ),
           onPlay = { viewModel.actions.play(it.url) }
         )
       }
@@ -134,7 +144,7 @@ fun RadioScreen(
 @Composable
 fun RadioStationItem(
   station: RadioStation,
-  isPlaying: Boolean,
+  bars: AudioBarsState,
   onPlay: (RadioStation) -> Unit,
   modifier: Modifier = Modifier
 ) {
@@ -142,7 +152,7 @@ fun RadioStationItem(
     text = station.name,
     onClick = { onPlay(station) },
     modifier = modifier,
-    fontWeight = if (isPlaying) FontWeight.Bold else null,
+    fontWeight = if (bars != AudioBarsState.Hidden) FontWeight.Bold else null,
     leadingContent = {
       Icon(
         imageVector = Icons.Default.Radio,
@@ -153,12 +163,13 @@ fun RadioStationItem(
     },
     trailingContent = {
       IconButton(onClick = { onPlay(station) }) {
-        if (isPlaying) {
+        if (bars != AudioBarsState.Hidden) {
           Box(
             modifier = Modifier.size(24.dp),
             contentAlignment = Alignment.Center
           ) {
             AudioBarsIndicator(
+              animated = bars == AudioBarsState.Playing,
               color = MaterialTheme.colorScheme.primary,
               barMaxHeight = 18.dp
             )

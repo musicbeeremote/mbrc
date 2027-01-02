@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.kelsos.mbrc.core.data.radio.RadioStation
+import com.kelsos.mbrc.core.ui.compose.AudioBarsState
 import com.kelsos.mbrc.core.ui.compose.EmptyScreen
 import com.kelsos.mbrc.core.ui.theme.RemoteTheme
 import com.kelsos.mbrc.feature.content.radio.compose.RadioStationItem
@@ -27,7 +28,7 @@ fun RadioStationItemLight() {
     Surface {
       RadioStationItem(
         station = sampleStation,
-        isPlaying = false,
+        bars = AudioBarsState.Hidden,
         onPlay = {}
       )
     }
@@ -42,7 +43,7 @@ fun RadioStationItemDark() {
     Surface {
       RadioStationItem(
         station = sampleStation,
-        isPlaying = false,
+        bars = AudioBarsState.Hidden,
         onPlay = {}
       )
     }
@@ -57,7 +58,7 @@ fun RadioStationItemPlayingLight() {
     Surface {
       RadioStationItem(
         station = sampleStation,
-        isPlaying = true,
+        bars = AudioBarsState.Playing,
         onPlay = {}
       )
     }
@@ -72,7 +73,7 @@ fun RadioStationItemPlayingDark() {
     Surface {
       RadioStationItem(
         station = sampleStation,
-        isPlaying = true,
+        bars = AudioBarsState.Playing,
         onPlay = {}
       )
     }

@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -129,6 +131,8 @@ class RadioViewModel(
       radios = radioRepository.getAll().cachedIn(viewModelScope)
     )
 
+  val playerState = appState.playerStatus.map { it.state }.distinctUntilChanged()
+  val connectionState = connectionStateFlow.connection
   val playingTrack: StateFlow<TrackInfo> = appState.playingTrack
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), BasicTrackInfo())
 }
